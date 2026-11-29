@@ -12,15 +12,6 @@ export default function Footer() {
   return (
     <footer className="border-t border-white/60 bg-white/35 px-4 pt-10 pb-24 backdrop-blur-xl sm:px-6 md:py-12">
       <div className="mx-auto w-full max-w-7xl">
-        <div className="mb-8 flex justify-center">
-          <Link
-            to="/categories"
-            className="glass-panel inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-brand-brown transition hover:border-brand-gold hover:text-brand-gold-dark"
-          >
-            <Grid2X2 size={17} />
-            Categories
-          </Link>
-        </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
           {features.map((feat, idx) => (
             <div key={idx} className="glass-panel flex min-w-0 flex-col items-center rounded-2xl px-2 py-4 text-center sm:px-4 sm:py-5">
