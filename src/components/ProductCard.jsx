@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, ShoppingCart, Star, X } from 'lucide-react';
+import { Heart, ShoppingCart, Star } from 'lucide-react';
 import { useStore } from '../lib/useStore';
 import Toast from './Toast';
 
@@ -7,7 +7,6 @@ export default function ProductCard({ product }) {
   const { favorites, toggleFavorite, addToCart } = useStore();
   const isFavorite = favorites.includes(product.id);
   const [toastMessage, setToastMessage] = useState(null);
-  const [isImageOpen, setIsImageOpen] = useState(false); // Added state for popup
 
   const handleAddToCart = () => {
     addToCart(product.id);
@@ -34,13 +33,10 @@ export default function ProductCard({ product }) {
           >
             <Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} />
           </button>
-          
-          {/* Added onClick to open popup */}
           <img
             src={product.image}
             alt={product.name}
-            onClick={() => setIsImageOpen(true)}
-            className="h-full w-full cursor-zoom-in rounded-lg object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-110"
+            className="h-full w-full rounded-lg object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-110"
           />
         </div>
 
@@ -71,36 +67,6 @@ export default function ProductCard({ product }) {
           </button>
         </div>
       </article>
-
-      {/* Full Screen Image Popup (Lightbox) - ADDED HERE */}
-      {isImageOpen && (
-        <div 
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm transition-opacity"
-          onClick={() => setIsImageOpen(false)}
-        >
-          <div 
-            className="relative max-h-[90vh] max-w-4xl animate-slide-in overflow-hidden rounded-2xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setIsImageOpen(false)}
-              className="absolute right-4 top-4 z-10 rounded-full bg-black/50 p-2 text-white backdrop-blur-md transition hover:bg-black/80"
-              aria-label="Close image"
-            >
-              <X size={24} />
-            </button>
-            <img
-              src={product.image}
-              alt={product.name}
-              className="h-full max-h-[85vh] w-auto object-contain"
-            />
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6 pt-20 text-white">
-              <h2 className="text-xl font-bold">{product.name}</h2>
-              <p className="text-brand-gold-light font-bold text-lg mt-1">Rs. {Number(product.price).toLocaleString('en-LK')}</p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Render Toast Notification */}
       {toastMessage && (

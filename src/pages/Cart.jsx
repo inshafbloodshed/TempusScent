@@ -4,14 +4,16 @@ import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useStore } from '../lib/useStore';
+import { getWhatsAppOrderUrl, openWhatsAppOrder } from '../lib/whatsappOrder';
 
 const formatPrice = (amount) => `Rs. ${Number(amount).toLocaleString('en-LK')}`;
 
 export default function Cart() {
   const { cart, products, updateCartQuantity, removeFromCart, placeOrder, checkPromoEligibility } = useStore();
   const navigate = useNavigate();
+  const [orderConfirmation, setOrderConfirmation] = useState(null);
+  const [whatsAppUrl, setWhatsAppUrl] = useState('');
   const [orderError, setOrderError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const cartItems = cart
     .map((item) => ({ ...item, product: products.find((product) => product.id === item.productId) }))
@@ -21,7 +23,6 @@ export default function Cart() {
 
   const handlePlaceOrder = (event) => {
     event.preventDefault();
-    if (isSubmitting) return;
     setOrderError('');
 
     const form = event.currentTarget;
@@ -52,47 +53,18 @@ export default function Cart() {
     finalizeOrder({ name, mobile, address });
   };
 
-  const finalizeOrder = async (customerData) => {
-    setIsSubmitting(true);
-
-    // 1. OPEN A BLANK TAB IMMEDIATELY (Prevents mobile popup blockers)
-    const whatsappWindow = window.open('about:blank', '_blank');
-
-    try {
-      // 2. Save order to Supabase
-      const order = await placeOrder(customerData);
-      
-      // 3. Safety Check
-      if (!order || !order.id) {
-        if (whatsappWindow) whatsappWindow.close();
-        setOrderError('Your order could not be saved. Please check your connection and try again.');
-        setIsSubmitting(false);
-        return;
-      }
-
-      // 4. Build WhatsApp Link
-      const phone = '94778322527';
-      const orderIdStr = String(order.id);
-      const orderLink = `${window.location.origin}/order/${orderIdStr}`;
-      const message = `🛍️ *New Order Received!*\nOrder Ref: ${orderIdStr.slice(0, 8).toUpperCase()}\n\nClick the secure link below to view full order details:\n${orderLink}`;
-      const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-
-      // 5. Navigate current page to Order Details
-      navigate(`/order/${orderIdStr}`);
-
-      // 6. Redirect the blank tab to WhatsApp
-      if (whatsappWindow && !whatsappWindow.closed) {
-        whatsappWindow.location.href = url;
-      } else {
-        window.location.href = url;
-      }
-
-    } catch (err) {
-      if (whatsappWindow) whatsappWindow.close();
-      console.error(err);
-      setOrderError('An unexpected error occurred. Please try again.');
-      setIsSubmitting(false);
+  const finalizeOrder = (customerData) => {
+    const order = placeOrder(customerData);
+    
+    if (!order) {
+      setOrderError('Your order could not be saved. Check your cart and browser storage, then try again.');
+      return;
     }
+
+    setOrderConfirmation(order);
+    const url = getWhatsAppOrderUrl(order);
+    setWhatsAppUrl(url);
+    openWhatsAppOrder(url);
   };
 
   return (
@@ -102,6 +74,28 @@ export default function Cart() {
       <main className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-10 md:py-14 lg:px-8">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold-dark">Your selection</p>
         <h1 className="mb-8 font-serif text-3xl font-bold text-brand-brown md:text-4xl">Shopping cart</h1>
+
+        {orderConfirmation && (
+          <section role="status" className="mb-8 rounded-3xl border border-emerald-200/80 bg-emerald-50/75 p-5 text-emerald-950 shadow-sm backdrop-blur-xl sm:p-6">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Order confirmed</p>
+            <h2 className="mt-2 font-serif text-2xl font-bold">Thank you, {orderConfirmation.customer.name}.</h2>
+            <p className="mt-2 text-sm">Order reference: <span className="font-semibold">{orderConfirmation.id.slice(0, 8).toUpperCase()}</span></p>
+            <p className="mt-1 text-sm">Total: <span className="font-semibold">{formatPrice(orderConfirmation.total)}</span></p>
+            <a
+              href={whatsAppUrl || getWhatsAppOrderUrl(orderConfirmation)}
+              className="btn-gold mt-4 w-fit"
+            >
+              Send order to admin on WhatsApp
+            </a>
+            
+            {orderConfirmation.promo && (
+              <div className="mt-3 rounded-lg bg-emerald-100 p-3 text-sm border border-emerald-200">
+                <p className="font-bold text-emerald-900">First-order gift applied</p>
+                <p>Your free perfume: <strong>{orderConfirmation.promo.perfume}</strong></p>
+              </div>
+            )}
+          </section>
+        )}
 
         {cartItems.length === 0 ? (
           <div className="glass-panel px-5 py-12 text-center sm:px-6 sm:py-14">
@@ -212,14 +206,7 @@ export default function Cart() {
                   </div>
                   <p className="mt-1 text-xs text-brand-brown/60">Delivery fees, if any, will be confirmed by the store.</p>
                 </div>
-                
-                <button 
-                  type="submit" 
-                  disabled={isSubmitting}
-                  className="btn-gold w-full disabled:opacity-70"
-                >
-                  {isSubmitting ? 'Processing...' : 'Confirm order'}
-                </button>
+                <button type="submit" className="btn-gold w-full">Confirm order</button>
               </form>
             </section>
           </div>
