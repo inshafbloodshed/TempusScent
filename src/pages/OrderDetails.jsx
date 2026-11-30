@@ -36,14 +36,15 @@ export default function OrderDetails() {
     );
   }
 
-  if (!order) {
+  // SAFETY CHECK: This prevents the "reading 'name'" error
+  if (!order || !order.customer) {
     return (
       <div className="min-h-screen bg-brand-bg flex flex-col">
         <Navbar />
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
           <h1 className="text-2xl font-serif font-bold text-brand-brown mb-4">Order Not Found</h1>
           <p className="text-brand-brown/70 mb-6 max-w-md">
-            The order you are looking for does not exist. Please check the link and try again.
+            The order you are looking for does not exist.
           </p>
           <Link to="/" className="btn-gold">Return to Store</Link>
         </div>

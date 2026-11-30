@@ -58,30 +58,32 @@ export default function Cart() {
       // 1. Save order to Supabase
       const order = await placeOrder(customerData);
       
-      // 2. Safety check: If Supabase failed, don't crash. Show the error.
+      // 2. Strict check: If Supabase failed, stop and show error
       if (!order || !order.id) {
-        setOrderError('Failed to place order. Please ensure the database is connected and try again.');
+        setOrderError('Your order could not be saved. Please try again.');
         setIsSubmitting(false);
         return;
       }
 
-      // 3. Generate WhatsApp URL
+      // 3. Build the link safely
       const phone = '94778322527';
-      const orderLink = `${window.location.origin}/order/${order.id}`;
-      const message = `🛍️ *New Order Received!*\nOrder Ref: ${order.id.slice(0, 8).toUpperCase()}\n\nClick the secure link below to view full order details:\n${orderLink}`;
+      const orderIdStr = String(order.id); // Prevent slice crash
+      const orderLink = `${window.location.origin}/order/${orderIdStr}`;
+      const message = `🛍️ *New Order Received!*\nOrder Ref: ${orderIdStr.slice(0, 8).toUpperCase()}\n\nClick the secure link below to view full order details:\n${orderLink}`;
       const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
-      // 4. Navigate to receipt page FIRST
-      navigate(`/order/${order.id}`);
+      // 4. Navigate the React app first
+      navigate(`/order/${orderIdStr}`);
 
-      // 5. Open WhatsApp after a short delay
+      // 5. Force open WhatsApp AFTER navigation (Delay 800ms for mobile)
       setTimeout(() => {
-        window.location.href = url;
-      }, 500);
+        // Using window.open is safer on iOS Vercel than window.location.href
+        window.open(url, '_blank');
+      }, 800);
 
     } catch (err) {
-      console.error("Order Error:", err);
-      setOrderError('An unexpected error occurred while placing your order. Please try again.');
+      console.error(err);
+      setOrderError('An unexpected error occurred. Please try again.');
       setIsSubmitting(false);
     }
   };
