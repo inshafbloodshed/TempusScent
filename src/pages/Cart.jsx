@@ -55,31 +55,33 @@ export default function Cart() {
   const finalizeOrder = async (customerData) => {
     setIsSubmitting(true);
     try {
-      // 1. Save the order to Supabase first
+      // 1. Save order to Supabase
       const order = await placeOrder(customerData);
       
-      if (!order) {
-        setOrderError('Your order could not be saved. Please check your connection and try again.');
+      // 2. Safety check: If Supabase failed, don't crash. Show the error.
+      if (!order || !order.id) {
+        setOrderError('Failed to place order. Please ensure the database is connected and try again.');
         setIsSubmitting(false);
         return;
       }
 
-      // 2. Build the WhatsApp URL using the order ID from Supabase
+      // 3. Generate WhatsApp URL
       const phone = '94778322527';
       const orderLink = `${window.location.origin}/order/${order.id}`;
       const message = `🛍️ *New Order Received!*\nOrder Ref: ${order.id.slice(0, 8).toUpperCase()}\n\nClick the secure link below to view full order details:\n${orderLink}`;
       const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
-      // 3. Navigate to the receipt page FIRST
+      // 4. Navigate to receipt page FIRST
       navigate(`/order/${order.id}`);
 
-      // 4. Use a tiny timeout to allow navigation to start, then open WhatsApp
+      // 5. Open WhatsApp after a short delay
       setTimeout(() => {
         window.location.href = url;
       }, 500);
 
     } catch (err) {
-      setOrderError('An unexpected error occurred. Please try again.');
+      console.error("Order Error:", err);
+      setOrderError('An unexpected error occurred while placing your order. Please try again.');
       setIsSubmitting(false);
     }
   };
