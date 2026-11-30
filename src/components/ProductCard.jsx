@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Heart, ShoppingCart, Star } from 'lucide-react';
+import { Heart, ShoppingCart, Star, X } from 'lucide-react';
 import { useStore } from '../lib/useStore';
 import Toast from './Toast';
 
 export default function ProductCard({ product }) {
   const { favorites, toggleFavorite, addToCart } = useStore();
   const isFavorite = favorites.includes(product.id);
+  
   const [toastMessage, setToastMessage] = useState(null);
+  const [isImageOpen, setIsImageOpen] = useState(false); // State for the popup
 
   const handleAddToCart = () => {
     addToCart(product.id);
@@ -15,8 +17,8 @@ export default function ProductCard({ product }) {
 
   return (
     <>
-      <article className="glass-card group min-w-0 p-2 transition-transform duration-300 hover:-translate-y-1 sm:p-4 sm:hover:-translate-y-2">
-        <div className="relative mb-3 flex h-36 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-brand-bg to-gray-100 p-2 sm:mb-4 sm:h-64 sm:p-4">
+      <article className="glass-card group p-4 transition-transform duration-300 hover:-translate-y-2">
+        <div className="relative mb-4 flex h-64 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-brand-bg to-gray-100 p-4">
           {product.tag && (
             <span className="absolute left-3 top-3 z-10 rounded-full bg-brand-gold px-3 py-1 text-xs font-bold text-white">
               {product.tag}
@@ -33,14 +35,17 @@ export default function ProductCard({ product }) {
           >
             <Heart size={20} fill={isFavorite ? 'currentColor' : 'none'} />
           </button>
+          
+          {/* Image is now clickable */}
           <img
             src={product.image}
             alt={product.name}
-            className="h-full w-full rounded-lg object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-110"
+            onClick={() => setIsImageOpen(true)}
+            className="h-full w-full cursor-zoom-in rounded-lg object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-110"
           />
         </div>
 
-        <div className="min-w-0 px-1 sm:px-2">
+        <div className="px-2">
           <h3 className="mb-1 truncate font-semibold text-brand-brown">{product.name}</h3>
           <p className="mb-2 text-xs uppercase tracking-wider text-brand-brown/50">{product.category}</p>
           <div className="mb-2 flex items-center gap-1 text-sm text-brand-gold">
@@ -48,8 +53,8 @@ export default function ProductCard({ product }) {
             <span className="font-medium text-brand-brown">{product.rating}</span>
             <span className="text-gray-400">({product.reviews})</span>
           </div>
-          <div className="mb-3 flex flex-wrap items-end gap-x-2 gap-y-0.5 sm:mb-4">
-            <span className="text-base font-bold text-brand-brown sm:text-lg">
+          <div className="mb-4 flex items-end gap-2">
+            <span className="text-lg font-bold text-brand-brown">
               Rs. {Number(product.price).toLocaleString('en-LK')}
             </span>
             {product.oldPrice && (
@@ -61,12 +66,42 @@ export default function ProductCard({ product }) {
           <button
             type="button"
             onClick={handleAddToCart}
-            className="btn-gold w-full gap-1 px-2 py-2 text-[11px] !bg-none !bg-brand-gold/10 !text-brand-gold-dark hover:!bg-brand-gold hover:!text-white sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm"
+            className="btn-gold w-full py-2.5 text-sm !bg-none !bg-brand-gold/10 !text-brand-gold-dark hover:!bg-brand-gold hover:!text-white"
           >
-            <ShoppingCart size={14} className="shrink-0 sm:h-4 sm:w-4" /> Add to Cart
+            <ShoppingCart size={16} /> Add to Cart
           </button>
         </div>
       </article>
+
+      {/* Full Screen Image Popup (Lightbox) */}
+      {isImageOpen && (
+        <div 
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm transition-opacity"
+          onClick={() => setIsImageOpen(false)} // Clicking the background closes it
+        >
+          <div 
+            className="relative max-h-[90vh] max-w-4xl animate-slide-in overflow-hidden rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()} // Prevents closing when clicking the image itself
+          >
+            <button
+              onClick={() => setIsImageOpen(false)}
+              className="absolute right-4 top-4 z-10 rounded-full bg-black/50 p-2 text-white backdrop-blur-md transition hover:bg-black/80"
+              aria-label="Close image"
+            >
+              <X size={24} />
+            </button>
+            <img
+              src={product.image}
+              alt={product.name}
+              className="h-full max-h-[85vh] w-auto object-contain"
+            />
+            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6 pt-20 text-white">
+              <h2 className="text-xl font-bold">{product.name}</h2>
+              <p className="text-brand-gold-light font-bold text-lg mt-1">Rs. {Number(product.price).toLocaleString('en-LK')}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Render Toast Notification */}
       {toastMessage && (

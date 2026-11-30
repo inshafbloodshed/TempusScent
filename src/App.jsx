@@ -5,6 +5,7 @@ import Cart from './pages/Cart'
 import Favorites from './pages/Favorites'
 import PerfumeGift from './pages/PerfumeGift'
 import Categories from './pages/Categories'
+import OrderDetails from './pages/OrderDetails' // <-- Import added
 import { StoreProvider } from './contexts/StoreContext'
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/favorites" element={<Favorites />} />
+          <Route path="/order/:id" element={<OrderDetails />} /> {/* <-- Route added */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

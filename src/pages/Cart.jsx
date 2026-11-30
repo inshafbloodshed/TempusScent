@@ -11,8 +11,6 @@ const formatPrice = (amount) => `Rs. ${Number(amount).toLocaleString('en-LK')}`;
 export default function Cart() {
   const { cart, products, updateCartQuantity, removeFromCart, placeOrder, checkPromoEligibility } = useStore();
   const navigate = useNavigate();
-  const [orderConfirmation, setOrderConfirmation] = useState(null);
-  const [whatsAppUrl, setWhatsAppUrl] = useState('');
   const [orderError, setOrderError] = useState('');
 
   const cartItems = cart
@@ -61,10 +59,12 @@ export default function Cart() {
       return;
     }
 
-    setOrderConfirmation(order);
+    // 1. Open WhatsApp for the admin
     const url = getWhatsAppOrderUrl(order);
-    setWhatsAppUrl(url);
     openWhatsAppOrder(url);
+
+    // 2. Redirect the customer to the Order Details page
+    navigate(`/order/${order.id}`);
   };
 
   return (
@@ -74,28 +74,6 @@ export default function Cart() {
       <main className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-10 md:py-14 lg:px-8">
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold-dark">Your selection</p>
         <h1 className="mb-8 font-serif text-3xl font-bold text-brand-brown md:text-4xl">Shopping cart</h1>
-
-        {orderConfirmation && (
-          <section role="status" className="mb-8 rounded-3xl border border-emerald-200/80 bg-emerald-50/75 p-5 text-emerald-950 shadow-sm backdrop-blur-xl sm:p-6">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Order confirmed</p>
-            <h2 className="mt-2 font-serif text-2xl font-bold">Thank you, {orderConfirmation.customer.name}.</h2>
-            <p className="mt-2 text-sm">Order reference: <span className="font-semibold">{orderConfirmation.id.slice(0, 8).toUpperCase()}</span></p>
-            <p className="mt-1 text-sm">Total: <span className="font-semibold">{formatPrice(orderConfirmation.total)}</span></p>
-            <a
-              href={whatsAppUrl || getWhatsAppOrderUrl(orderConfirmation)}
-              className="btn-gold mt-4 w-fit"
-            >
-              Send order to admin on WhatsApp
-            </a>
-            
-            {orderConfirmation.promo && (
-              <div className="mt-3 rounded-lg bg-emerald-100 p-3 text-sm border border-emerald-200">
-                <p className="font-bold text-emerald-900">First-order gift applied</p>
-                <p>Your free perfume: <strong>{orderConfirmation.promo.perfume}</strong></p>
-              </div>
-            )}
-          </section>
-        )}
 
         {cartItems.length === 0 ? (
           <div className="glass-panel px-5 py-12 text-center sm:px-6 sm:py-14">
