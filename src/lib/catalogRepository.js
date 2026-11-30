@@ -193,3 +193,115 @@ export async function setSlideshowEnabled(enabled) {
 
   throwOnError(error)
 }
+
+// --- ORDERS ---
+export async function createOrderInDb(orderData) {
+  const client = getClient();
+  
+  const { data, error } = await client
+    .from('orders')
+    .insert([{
+      customer_name: orderData.customer.name,
+      customer_mobile: orderData.customer.mobile,
+      customer_address: orderData.customer.address,
+      items: orderData.items,
+      total: orderData.total,
+      promo: orderData.promo
+    }])
+    .select()
+    .single();
+
+  throwOnError(error);
+  return data;
+}
+
+export async function fetchOrderById(orderId) {
+  const client = getClient();
+  
+  const { data, error } = await client
+    .from('orders')
+    .select('*')
+    .eq('id', orderId)
+    .single();
+
+  if (error) throw error;
+  
+  // Format it back to match your existing app structure
+  return {
+    id: data.id,
+    createdAt: data.created_at,
+    customer: {
+      name: data.customer_name,
+      mobile: data.customer_mobile,
+      address: data.customer_address
+    },
+    items: data.items,
+    total: data.total,
+    promo: data.promo
+  };
+}
+// --- ORDERS ---
+export async function createOrderInDb(orderData) {
+  const client = getClient();
+  
+  const { data, error } = await client
+    .from('orders')
+    .insert([{
+      customer_name: orderData.customer.name,
+      customer_mobile: orderData.customer.mobile,
+      customer_address: orderData.customer.address,
+      items: orderData.items,
+      total: orderData.total,
+      promo: orderData.promo
+    }])
+    .select()
+    .single();
+
+  throwOnError(error);
+  return data;
+}
+
+export async function fetchOrderById(orderId) {
+  const client = getClient();
+
+  if (!orderId) {
+    throw new Error('Order ID is missing.');
+  }
+
+  const { data, error } = await client
+    .from('orders')
+    .select('*')
+    .eq('id', orderId)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Supabase fetch order error:', error);
+    throw error;
+  }
+
+  if (!data) {
+    throw new Error(`Order not found: ${orderId}`);
+  }
+
+  const items = Array.isArray(data.items)
+    ? data.items.filter(item => item && typeof item === 'object')
+    : [];
+
+  return {
+    id: String(data.id ?? ''),
+    createdAt: data.created_at,
+    customer: {
+      name: data.customer_name ?? '',
+      mobile: data.customer_mobile ?? '',
+      address: data.customer_address ?? ''
+    },
+    items: items.map(item => ({
+      productId: item.productId ?? item.product_id ?? '',
+      name: item.name ?? 'Unknown Product',
+      price: Number(item.price ?? 0),
+      quantity: Number(item.quantity ?? 0)
+    })),
+    total: Number(data.total ?? 0),
+    promo: data.promo ?? null
+  };
+}
