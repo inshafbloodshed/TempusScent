@@ -28,9 +28,13 @@ export default function Navbar({ searchQuery = '', onSearchChange, onSearchSubmi
 
   return (
     <>
-      <header className="sticky top-0 z-50 mx-auto w-full max-w-[1440px] px-3 pt-3 pb-2 sm:px-4 sm:pt-4 md:relative">
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-0 h-48 bg-gradient-to-b from-black/20 to-transparent"></div>
+      <header className="relative z-50 mx-auto w-full max-w-[1440px] px-3 pt-3 pb-2 sm:px-4 sm:pt-4">
+        
+        {/* The grey gradient overlay was completely removed from here */}
+        
         <nav className="relative z-10 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 transition-all duration-300 md:flex md:flex-nowrap md:justify-between md:rounded-full md:border md:border-white/50 md:bg-white/85 md:px-6 md:py-3 md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] md:backdrop-blur-xl md:p-4">
+          
+          {/* Logo Section */}
           <div className="flex items-center gap-4">
             <Link to="/" onClick={onLogoClick} className="flex items-center gap-3 group">
               <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-brand-gold p-0.5 transition-all duration-300 group-hover:scale-105 group-hover:shadow-[0_0_15px_rgba(180,134,69,0.5)] sm:h-11 sm:w-11">
@@ -47,10 +51,11 @@ export default function Navbar({ searchQuery = '', onSearchChange, onSearchSubmi
             </Link>
           </div>
 
+          {/* Search Bar with Brown Border */}
           <form
             role="search"
             onSubmit={handleSubmit}
-            className="flex min-w-0 w-full items-center rounded-full border border-brand-gold/30 bg-white/60 px-3 py-2 text-brand-brown/70 transition-all duration-300 focus-within:border-brand-gold focus-within:bg-white/90 focus-within:shadow-[0_0_15px_rgba(180,134,69,0.2)] sm:px-4 md:order-none md:mx-8 md:w-auto md:max-w-md md:flex-1 md:px-5"
+            className="flex min-w-0 w-full items-center rounded-full border-2 border-brand-brown/40 bg-white/60 px-3 py-2 text-brand-brown/70 transition-all duration-300 focus-within:border-brand-brown focus-within:bg-white/90 focus-within:shadow-[0_0_15px_rgba(62,39,35,0.15)] sm:px-4 md:order-none md:mx-8 md:w-auto md:max-w-md md:flex-1 md:px-5"
           >
             <input
               type="search"
@@ -60,11 +65,12 @@ export default function Navbar({ searchQuery = '', onSearchChange, onSearchSubmi
               aria-label="Search products or categories"
               className="min-w-0 flex-1 bg-transparent py-0.5 text-base outline-none placeholder:text-brand-brown/50 md:text-sm"
             />
-            <button type="submit" className="ml-3 shrink-0 text-brand-brown/60 transition-all duration-300 hover:scale-110 hover:text-brand-gold" aria-label="Search">
+            <button type="submit" className="ml-3 shrink-0 text-brand-brown/60 transition-all duration-300 hover:scale-110 hover:text-brand-brown" aria-label="Search">
               <Search size={18} />
             </button>
           </form>
 
+          {/* Desktop Icons */}
           <div className="hidden items-center gap-2 text-brand-brown/80 md:flex sm:gap-4">
             <Link 
               to="/favorites" 
@@ -91,6 +97,8 @@ export default function Navbar({ searchQuery = '', onSearchChange, onSearchSubmi
           </div>
         </nav>
       </header>
+
+      {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
         className="fixed inset-x-0 bottom-0 z-[60] grid grid-cols-4 rounded-t-2xl border border-b-0 border-white/70 bg-white/75 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur-xl md:hidden"

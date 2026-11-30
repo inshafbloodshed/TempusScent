@@ -5,7 +5,7 @@ export default function CategoryBar({ selectedCategory, onSelectCategory }) {
   const allCategories = ['Recommended', ...categories];
 
   return (
-    <div className="w-full px-3 py-5 sm:px-6 sm:py-8">
+    <div className="w-full px-2 py-1 sm:px-6 sm:py-8">
       <h2 className="text-2xl font-serif font-bold text-brand-brown sm:text-3xl">Explore your interests</h2>
       <nav
         aria-label="Product categories"
