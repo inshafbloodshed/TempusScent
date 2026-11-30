@@ -12,7 +12,7 @@ import {
   removeProduct as deleteProduct,
   setSlideshowEnabled as saveSlideshowEnabled,
   updateCategoryImage as saveCategoryImage,
-  createOrderInDb, // <-- ADDED IMPORT
+  createOrderInDb, 
 } from '../lib/catalogRepository'
 
 const STORAGE_KEY = 'tempus-scent-store'
@@ -340,24 +340,11 @@ export function StoreProvider({ children }) {
     )
   }
 
-  // UPDATED placeOrder TO SAVE TO SUPABASE
   const placeOrder = async (customer, promo = null) => {
     const current = dataRef.current
     if (!current.cart.length) return null
     const mobile = normalizeMobile(customer.mobile)
     if (mobile.length < 7 || mobile.length > 15) return null
-
-    const isFirstOrder = !current.orders.some(
-      (order) => normalizeMobile(order.customer?.mobile) === mobile
-    )
-    
-    // Note: Promo logic is kept as you had it
-    const giftPerfume = promo?.giftProductId
-      ? current.products.find((product) => product.id === promo.giftProductId)
-      : null
-    if (isFirstOrder !== Boolean(giftPerfume) || (giftPerfume && !isEligibleGiftPerfume(giftPerfume))) {
-      return null
-    }
 
     const orderItems = current.cart.map((item) => {
       const product = current.products.find((entry) => entry.id === item.productId)
@@ -368,13 +355,18 @@ export function StoreProvider({ children }) {
         price: Number(product.price),
         quantity: item.quantity,
       }
-    })
+    }).filter(Boolean)
 
-    if (orderItems.some((item) => !item)) return null
+    if (orderItems.length === 0) return null
 
     const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
+    
+    const giftPerfume = promo?.giftProductId
+      ? current.products.find((product) => product.id === promo.giftProductId)
+      : null
     const discountAmount = giftPerfume ? subtotal * 0.2 : 0
     const finalTotal = subtotal - discountAmount
+
     if (giftPerfume) {
       orderItems.push({
         productId: giftPerfume.id,
@@ -391,28 +383,23 @@ export function StoreProvider({ children }) {
       subtotal,
       discountAmount,
       total: finalTotal,
-      promo: giftPerfume
-        ? {
-          giftProductId: giftPerfume.id,
-          perfume: giftPerfume.name,
-          discountPercent: 20,
-          discountAmount,
-        }
-        : null,
+      promo: giftPerfume ? { giftProductId: giftPerfume.id, perfume: giftPerfume.name } : null,
     }
 
     try {
-      // Save to Supabase
       const savedOrder = await createOrderInDb(orderData);
 
-      // Clear cart
+      if (!savedOrder || !savedOrder.id) {
+        throw new Error("Supabase did not return an ID");
+      }
+
       updateData((latest) => ({
         ...latest,
         cart: [],
       }))
 
       return {
-        id: savedOrder.id,
+        id: String(savedOrder.id),
         createdAt: savedOrder.created_at,
         customer: {
           name: savedOrder.customer_name,
@@ -424,7 +411,7 @@ export function StoreProvider({ children }) {
         promo: savedOrder.promo
       };
     } catch (error) {
-      console.error("Failed to save order to Supabase", error);
+      console.error("Supabase Order Save Error Details:", error);
       return null;
     }
   }

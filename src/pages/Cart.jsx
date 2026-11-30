@@ -54,34 +54,41 @@ export default function Cart() {
 
   const finalizeOrder = async (customerData) => {
     setIsSubmitting(true);
+
+    // 1. OPEN A BLANK TAB IMMEDIATELY (Prevents mobile popup blockers)
+    const whatsappWindow = window.open('about:blank', '_blank');
+
     try {
-      // 1. Save order to Supabase
+      // 2. Save order to Supabase
       const order = await placeOrder(customerData);
       
-      // 2. Strict check: If Supabase failed, stop and show error
+      // 3. Safety Check
       if (!order || !order.id) {
-        setOrderError('Your order could not be saved. Please try again.');
+        if (whatsappWindow) whatsappWindow.close();
+        setOrderError('Your order could not be saved. Please check your connection and try again.');
         setIsSubmitting(false);
         return;
       }
 
-      // 3. Build the link safely
+      // 4. Build WhatsApp Link
       const phone = '94778322527';
-      const orderIdStr = String(order.id); // Prevent slice crash
+      const orderIdStr = String(order.id);
       const orderLink = `${window.location.origin}/order/${orderIdStr}`;
       const message = `🛍️ *New Order Received!*\nOrder Ref: ${orderIdStr.slice(0, 8).toUpperCase()}\n\nClick the secure link below to view full order details:\n${orderLink}`;
       const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
-      // 4. Navigate the React app first
+      // 5. Navigate current page to Order Details
       navigate(`/order/${orderIdStr}`);
 
-      // 5. Force open WhatsApp AFTER navigation (Delay 800ms for mobile)
-      setTimeout(() => {
-        // Using window.open is safer on iOS Vercel than window.location.href
-        window.open(url, '_blank');
-      }, 800);
+      // 6. Redirect the blank tab to WhatsApp
+      if (whatsappWindow && !whatsappWindow.closed) {
+        whatsappWindow.location.href = url;
+      } else {
+        window.location.href = url;
+      }
 
     } catch (err) {
+      if (whatsappWindow) whatsappWindow.close();
       console.error(err);
       setOrderError('An unexpected error occurred. Please try again.');
       setIsSubmitting(false);
