@@ -40,29 +40,11 @@ export default function Hero({ onExploreCollection }) {
 
       {/* Content Container */}
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6">
-        <div className="flex max-w-2xl flex-col items-start text-left">
-          
-          <div className="flex items-center gap-4 mb-4">
-            <span className="h-[1px] w-12 bg-brand-gold"></span>
-            <span className="tracking-[0.3em] text-sm text-brand-gold uppercase font-medium">Timeless Elegance</span>
-          </div>
-          
-          <h1 className="mb-3 text-4xl font-serif font-bold leading-tight text-white drop-shadow-lg sm:text-5xl md:text-7xl">
-            <span className="italic text-brand-gold-light">Tempus Scent</span>
-          </h1>
-          
-          <h2 className="mb-5 text-xl font-serif text-white/90 drop-shadow-md sm:text-2xl md:text-4xl">
-            Watches & Perfumes
-          </h2>
-          
-          <p className="mb-8 max-w-lg text-sm font-light leading-relaxed text-gray-200 drop-shadow sm:text-base md:text-lg">
-            More Than a Purchase... A Lifestyle. Discover our exclusive collection of luxury timepieces and signature fragrances.
-          </p>
-          
+        <div className="flex max-w-2xl flex-col items-start text-left">          
           <button
             type="button"
             onClick={onExploreCollection}
-            className="btn-gold px-6 text-base shadow-xl shadow-black/30 sm:px-8 sm:text-lg"
+            className="mt-78 btn-gold px-8 text-base shadow-xl shadow-black/30 sm:px-8 sm:text-lg"
           >
             Explore Collection <ArrowRight size={20} />
           </button>
