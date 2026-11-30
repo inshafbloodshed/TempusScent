@@ -12,7 +12,6 @@ import {
   removeProduct as deleteProduct,
   setSlideshowEnabled as saveSlideshowEnabled,
   updateCategoryImage as saveCategoryImage,
-  createOrderInDb, 
 } from '../lib/catalogRepository'
 
 const STORAGE_KEY = 'tempus-scent-store'
@@ -340,11 +339,21 @@ export function StoreProvider({ children }) {
     )
   }
 
-  const placeOrder = async (customer, promo = null) => {
+  const placeOrder = (customer, promo = null) => {
     const current = dataRef.current
     if (!current.cart.length) return null
     const mobile = normalizeMobile(customer.mobile)
     if (mobile.length < 7 || mobile.length > 15) return null
+
+    const isFirstOrder = !current.orders.some(
+      (order) => normalizeMobile(order.customer?.mobile) === mobile
+    )
+    const giftPerfume = promo?.giftProductId
+      ? current.products.find((product) => product.id === promo.giftProductId)
+      : null
+    if (isFirstOrder !== Boolean(giftPerfume) || (giftPerfume && !isEligibleGiftPerfume(giftPerfume))) {
+      return null
+    }
 
     const orderItems = current.cart.map((item) => {
       const product = current.products.find((entry) => entry.id === item.productId)
@@ -355,18 +364,13 @@ export function StoreProvider({ children }) {
         price: Number(product.price),
         quantity: item.quantity,
       }
-    }).filter(Boolean)
+    })
 
-    if (orderItems.length === 0) return null
+    if (orderItems.some((item) => !item)) return null
 
     const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
-    
-    const giftPerfume = promo?.giftProductId
-      ? current.products.find((product) => product.id === promo.giftProductId)
-      : null
     const discountAmount = giftPerfume ? subtotal * 0.2 : 0
     const finalTotal = subtotal - discountAmount
-
     if (giftPerfume) {
       orderItems.push({
         productId: giftPerfume.id,
@@ -377,43 +381,31 @@ export function StoreProvider({ children }) {
       })
     }
 
-    const orderData = {
+    const order = {
+      id: createId(),
+      createdAt: new Date().toISOString(),
       customer,
       items: orderItems,
       subtotal,
       discountAmount,
       total: finalTotal,
-      promo: giftPerfume ? { giftProductId: giftPerfume.id, perfume: giftPerfume.name } : null,
+      promo: giftPerfume
+        ? {
+          giftProductId: giftPerfume.id,
+          perfume: giftPerfume.name,
+          discountPercent: 20,
+          discountAmount,
+        }
+        : null,
     }
 
-    try {
-      const savedOrder = await createOrderInDb(orderData);
+    const saved = updateData((latest) => ({
+      ...latest,
+      orders: [order, ...latest.orders],
+      cart: [],
+    }))
 
-      if (!savedOrder || !savedOrder.id) {
-        throw new Error("Supabase did not return an ID");
-      }
-
-      updateData((latest) => ({
-        ...latest,
-        cart: [],
-      }))
-
-      return {
-        id: String(savedOrder.id),
-        createdAt: savedOrder.created_at,
-        customer: {
-          name: savedOrder.customer_name,
-          mobile: savedOrder.customer_mobile,
-          address: savedOrder.customer_address,
-        },
-        items: savedOrder.items,
-        total: savedOrder.total,
-        promo: savedOrder.promo
-      };
-    } catch (error) {
-      console.error("Supabase Order Save Error Details:", error);
-      return null;
-    }
+    return saved ? order : null
   }
 
   return (
