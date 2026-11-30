@@ -4,7 +4,6 @@ import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useStore } from '../lib/useStore';
-import { getWhatsAppOrderUrl, openWhatsAppOrder } from '../lib/whatsappOrder';
 
 const formatPrice = (amount) => `Rs. ${Number(amount).toLocaleString('en-LK')}`;
 
@@ -56,7 +55,7 @@ export default function Cart() {
   const finalizeOrder = async (customerData) => {
     setIsSubmitting(true);
     try {
-      // 1. Save order to Supabase (this takes a moment)
+      // 1. Save the order to Supabase first
       const order = await placeOrder(customerData);
       
       if (!order) {
@@ -65,17 +64,22 @@ export default function Cart() {
         return;
       }
 
-      // 2. Generate WhatsApp URL
-      const url = getWhatsAppOrderUrl(order);
-      
-      // 3. Open WhatsApp (Customer just has to press Send)
-      openWhatsAppOrder(url);
+      // 2. Build the WhatsApp URL using the order ID from Supabase
+      const phone = '94778322527';
+      const orderLink = `${window.location.origin}/order/${order.id}`;
+      const message = `🛍️ *New Order Received!*\nOrder Ref: ${order.id.slice(0, 8).toUpperCase()}\n\nClick the secure link below to view full order details:\n${orderLink}`;
+      const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 
-      // 4. Redirect to Order Details
+      // 3. Navigate to the receipt page FIRST
       navigate(`/order/${order.id}`);
+
+      // 4. Use a tiny timeout to allow navigation to start, then open WhatsApp
+      setTimeout(() => {
+        window.location.href = url;
+      }, 500);
+
     } catch (err) {
       setOrderError('An unexpected error occurred. Please try again.');
-    } finally {
       setIsSubmitting(false);
     }
   };
