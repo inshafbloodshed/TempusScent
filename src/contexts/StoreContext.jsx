@@ -12,6 +12,7 @@ import {
   removeProduct as deleteProduct,
   setSlideshowEnabled as saveSlideshowEnabled,
   updateCategoryImage as saveCategoryImage,
+  createOrderInDb, // <-- ADDED IMPORT
 } from '../lib/catalogRepository'
 
 const STORAGE_KEY = 'tempus-scent-store'
@@ -339,7 +340,8 @@ export function StoreProvider({ children }) {
     )
   }
 
-  const placeOrder = (customer, promo = null) => {
+  // UPDATED placeOrder TO SAVE TO SUPABASE
+  const placeOrder = async (customer, promo = null) => {
     const current = dataRef.current
     if (!current.cart.length) return null
     const mobile = normalizeMobile(customer.mobile)
@@ -348,6 +350,8 @@ export function StoreProvider({ children }) {
     const isFirstOrder = !current.orders.some(
       (order) => normalizeMobile(order.customer?.mobile) === mobile
     )
+    
+    // Note: Promo logic is kept as you had it
     const giftPerfume = promo?.giftProductId
       ? current.products.find((product) => product.id === promo.giftProductId)
       : null
@@ -381,9 +385,7 @@ export function StoreProvider({ children }) {
       })
     }
 
-    const order = {
-      id: createId(),
-      createdAt: new Date().toISOString(),
+    const orderData = {
       customer,
       items: orderItems,
       subtotal,
@@ -399,13 +401,32 @@ export function StoreProvider({ children }) {
         : null,
     }
 
-    const saved = updateData((latest) => ({
-      ...latest,
-      orders: [order, ...latest.orders],
-      cart: [],
-    }))
+    try {
+      // Save to Supabase
+      const savedOrder = await createOrderInDb(orderData);
 
-    return saved ? order : null
+      // Clear cart
+      updateData((latest) => ({
+        ...latest,
+        cart: [],
+      }))
+
+      return {
+        id: savedOrder.id,
+        createdAt: savedOrder.created_at,
+        customer: {
+          name: savedOrder.customer_name,
+          mobile: savedOrder.customer_mobile,
+          address: savedOrder.customer_address,
+        },
+        items: savedOrder.items,
+        total: savedOrder.total,
+        promo: savedOrder.promo
+      };
+    } catch (error) {
+      console.error("Failed to save order to Supabase", error);
+      return null;
+    }
   }
 
   return (

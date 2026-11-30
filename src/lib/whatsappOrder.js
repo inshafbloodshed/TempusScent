@@ -1,33 +1,16 @@
-const ADMIN_WHATSAPP_NUMBER = '725335460';
+export const getWhatsAppOrderUrl = (order) => {
+  const phone = '778322527'; // Your WhatsApp number
+  const orderLink = `${window.location.origin}/order/${order.id}`;
+  
+  const message = `🛍️ *New Order Received!*\nOrder Ref: ${order.id.slice(0, 8).toUpperCase()}\n\nClick the secure link below to view full order details:\n${orderLink}`;
+  
+  // encodeURIComponent ensures the text and link are formatted perfectly
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+};
 
-const formatPrice = (amount) => `Rs. ${Number(amount).toLocaleString('en-LK')}`;
-
-export function getWhatsAppOrderUrl(order) {
-  const items = order.items
-    .map((item) => {
-      const lineTotal = item.isGift ? 'FREE GIFT' : formatPrice(item.price * item.quantity);
-      return `- ${item.name} x ${item.quantity}: ${lineTotal}`;
-    })
-    .join('\n');
-
-  const message = [
-    'New order',
-    `Order reference: ${order.id}`,
-    `Customer: ${order.customer.name}`,
-    `Phone: ${order.customer.mobile}`,
-    `Delivery address: ${order.customer.address}`,
-    '',
-    'Items:',
-    items,
-    '',
-    `Subtotal: ${formatPrice(order.subtotal)}`,
-    `Discount: ${formatPrice(order.discountAmount ?? 0)}`,
-    `Order total: ${formatPrice(order.total)}`,
-  ].join('\n');
-
-  return `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-}
-
-export function openWhatsAppOrder(url) {
-  window.location.assign(url);
-}
+export const openWhatsAppOrder = (url) => {
+  if (url) {
+    // Opening in a new tab
+    window.open(url, '_blank');
+  }
+};

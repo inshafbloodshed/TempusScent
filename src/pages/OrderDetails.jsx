@@ -1,23 +1,50 @@
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Package, User, MapPin, Phone, CheckCircle } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { useStore } from '../lib/useStore';
+import { fetchOrderById } from '../lib/catalogRepository';
 
 export default function OrderDetails() {
   const { id } = useParams();
-  const { orders } = useStore();
-  
-  // Find the specific order by ID
-  const order = orders.find((o) => o.id === id);
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadOrder() {
+      try {
+        const data = await fetchOrderById(id);
+        setOrder(data);
+      } catch (error) {
+        console.error("Order not found", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadOrder();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-brand-bg flex flex-col">
+        <Navbar />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-gold"></div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
 
   if (!order) {
     return (
       <div className="min-h-screen bg-brand-bg flex flex-col">
         <Navbar />
-        <div className="flex-1 flex flex-col items-center justify-center p-6">
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
           <h1 className="text-2xl font-serif font-bold text-brand-brown mb-4">Order Not Found</h1>
-          <p className="text-brand-brown/70 mb-6">The order you are looking for does not exist.</p>
+          <p className="text-brand-brown/70 mb-6 max-w-md">
+            The order you are looking for does not exist. Please check the link and try again.
+          </p>
           <Link to="/" className="btn-gold">Return to Store</Link>
         </div>
         <Footer />
@@ -82,9 +109,8 @@ export default function OrderDetails() {
               <ul className="space-y-4">
                 {order.items.map((item) => (
                   <li key={item.productId} className="flex items-center gap-4">
-                    <div className="h-16 w-16 shrink-0 rounded-xl bg-brand-bg flex items-center justify-center overflow-hidden border border-brand-gold/10">
-                      {/* Note: If you have the product image, you can fetch it using the productId here */}
-                      <Package className="text-brand-gold/50" size={24} />
+                    <div className="h-12 w-12 shrink-0 rounded-xl bg-brand-bg flex items-center justify-center border border-brand-gold/10">
+                      <Package className="text-brand-gold/50" size={20} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-brand-brown truncate">{item.name}</p>
@@ -98,7 +124,7 @@ export default function OrderDetails() {
               </ul>
             </section>
 
-            {/* Promo Details (If applicable) */}
+            {/* Promo Details */}
             {order.promo && (
               <section className="bg-green-50/50 p-4 rounded-xl border border-green-200">
                 <h3 className="text-sm font-bold text-green-800 mb-1">First-Time Customer Promo Applied</h3>
