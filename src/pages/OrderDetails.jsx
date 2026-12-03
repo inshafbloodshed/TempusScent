@@ -121,6 +121,7 @@ export default function OrderDetails() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-brand-brown truncate">{item.name || 'Product'}</p>
+                        {item.selectedColor && <p className="text-sm text-brand-brown/60">Color: {item.selectedColor}</p>}
                         <p className="text-sm text-brand-brown/60">Qty: {item.quantity ?? 0}</p>
                       </div>
                       <p className="font-bold text-brand-brown">

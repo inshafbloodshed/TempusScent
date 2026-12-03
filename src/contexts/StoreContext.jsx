@@ -34,6 +34,9 @@ const initialData = {
     {
       id: 'product-1',
       name: 'Elegant Chronograph Watch',
+      description: 'A refined chronograph watch designed for everyday elegance.',
+      images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=400&h=400'],
+      colors: ['Black', 'Silver'],
       price: 89990,
       oldPrice: null,
       rating: 4.8,
@@ -45,6 +48,9 @@ const initialData = {
     {
       id: 'product-2',
       name: 'Diamond Elegance Watch',
+      description: 'A graceful timepiece with a polished finish and elegant details.',
+      images: ['https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?auto=format&fit=crop&q=80&w=400&h=400'],
+      colors: ['Silver', 'Rose gold'],
       price: 74990,
       oldPrice: 88990,
       rating: 4.9,
@@ -56,6 +62,9 @@ const initialData = {
     {
       id: 'product-3',
       name: 'Royal Essence Perfume',
+      description: 'A sophisticated fragrance for memorable occasions.',
+      images: ['https://images.unsplash.com/photo-1585386959984-a4155224a1ad?auto=format&fit=crop&q=80&w=400&h=400'],
+      colors: [],
       price: 24990,
       oldPrice: 31990,
       rating: 4.7,
@@ -67,6 +76,9 @@ const initialData = {
     {
       id: 'product-4',
       name: 'Bloom Charm Perfume',
+      description: 'A fresh, floral fragrance with a charming everyday feel.',
+      images: ['https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&q=80&w=400&h=400'],
+      colors: [],
       price: 22990,
       oldPrice: 27990,
       rating: 4.8,
@@ -296,35 +308,39 @@ export function StoreProvider({ children }) {
     }))
   }
 
-  const addToCart = (productId) => {
+  const addToCart = (productId, selectedColor = '') => {
     updateData((current) => {
-      const existingItem = current.cart.find((item) => item.productId === productId)
+      const existingItem = current.cart.find((item) =>
+        item.productId === productId && (item.selectedColor ?? '') === selectedColor)
       return {
         ...current,
         cart: existingItem
-          ? current.cart.map((item) => item.productId === productId
+          ? current.cart.map((item) => item.productId === productId && (item.selectedColor ?? '') === selectedColor
             ? { ...item, quantity: item.quantity + 1 }
             : item)
-          : [...current.cart, { productId, quantity: 1 }],
+          : [...current.cart, { productId, selectedColor, quantity: 1 }],
       }
     })
   }
 
-  const updateCartQuantity = (productId, quantity) => {
+  const updateCartQuantity = (productId, quantity, selectedColor = '') => {
     updateData((current) => ({
       ...current,
       cart: quantity < 1
-        ? current.cart.filter((item) => item.productId !== productId)
+        ? current.cart.filter((item) =>
+          item.productId !== productId || (item.selectedColor ?? '') !== selectedColor)
         : current.cart.map((item) => item.productId === productId
+          && (item.selectedColor ?? '') === selectedColor
           ? { ...item, quantity: Math.floor(quantity) }
           : item),
     }))
   }
 
-  const removeFromCart = (productId) => {
+  const removeFromCart = (productId, selectedColor = '') => {
     updateData((current) => ({
       ...current,
-      cart: current.cart.filter((item) => item.productId !== productId),
+      cart: current.cart.filter((item) =>
+        item.productId !== productId || (item.selectedColor ?? '') !== selectedColor),
     }))
   }
 
@@ -363,6 +379,7 @@ export function StoreProvider({ children }) {
         name: product.name,
         price: Number(product.price),
         quantity: item.quantity,
+        selectedColor: item.selectedColor ?? '',
       }
     })
 

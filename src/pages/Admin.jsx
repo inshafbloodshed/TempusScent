@@ -49,8 +49,9 @@ export default function Admin() {
   const [productName, setProductName] = useState('')
   const [productPrice, setProductPrice] = useState('')
   const [productCategory, setProductCategory] = useState(categories[0] ?? '')
-  const [productImage, setProductImage] = useState('')
-  const [productImageName, setProductImageName] = useState('')
+  const [productDescription, setProductDescription] = useState('')
+  const [productColors, setProductColors] = useState('')
+  const [productImages, setProductImages] = useState([])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [adminSession, setAdminSession] = useState(null)
@@ -182,18 +183,21 @@ export default function Admin() {
     }
   }
 
-  const handleProductImage = async (event) => {
+  const handleProductImages = async (event) => {
     const input = event.currentTarget
-    const file = input.files?.[0]
-    if (!file) return
+    const files = Array.from(input.files ?? [])
+    if (!files.length) return
 
     setError('')
     setMessage('')
     try {
-      setProductImage(await uploadStoreImage(file, 'products'))
-      setProductImageName(file.name)
+      const uploadedImages = await Promise.all(files.map(async (file) => ({
+        url: await uploadStoreImage(file, 'products'),
+        name: file.name,
+      })))
+      setProductImages((current) => [...current, ...uploadedImages])
     } catch (uploadError) {
-      announceError(uploadError instanceof Error ? uploadError.message : 'The product image could not be added.')
+      announceError(uploadError instanceof Error ? uploadError.message : 'The product images could not be added.')
     } finally {
       input.value = ''
     }
@@ -261,7 +265,7 @@ export default function Admin() {
     if (!productName.trim()) return announceError('Enter a product name.')
     if (!productPrice || Number(productPrice) <= 0) return announceError('Enter a price greater than zero.')
     if (!productCategory) return announceError('Add a category before creating a product.')
-    if (!productImage) return announceError('Choose an image for this product.')
+    if (!productImages.length) return announceError('Choose at least one image for this product.')
 
     setError('')
     setMessage('')
@@ -274,12 +278,16 @@ export default function Admin() {
         reviews: 0,
         tag: 'New',
         category: productCategory,
-        image: productImage,
+        description: productDescription.trim(),
+        image: productImages[0].url,
+        images: productImages.map((image) => image.url),
+        colors: [...new Set(productColors.split(',').map((color) => color.trim()).filter(Boolean))],
       })
       setProductName('')
       setProductPrice('')
-      setProductImage('')
-      setProductImageName('')
+      setProductDescription('')
+      setProductColors('')
+      setProductImages([])
       setMessage('Product added to the storefront.')
     } catch (addError) {
       announceError(addError instanceof Error ? addError.message : 'The product could not be added.')
@@ -696,23 +704,50 @@ export default function Admin() {
                     </select>
                   </label>
                   <label className="text-sm font-medium">
-                    Product image
+                    Product images
                     <span className="mt-2 flex min-h-[50px] cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#d9c8b3] bg-[#fdfbf9] px-4 py-3 font-normal text-[#806d5d] transition hover:border-[#b48645]">
                       <ImagePlus size={18} className="shrink-0 text-[#9b733b]" />
-                      <span className="truncate">{productImageName || 'Choose an image (up to 10 MB)'}</span>
-                      <input type="file" accept="image/*" onChange={handleProductImage} className="sr-only" />
+                      <span className="truncate">Choose one or more images (up to 10 MB each)</span>
+                      <input type="file" accept="image/*" multiple onChange={handleProductImages} className="sr-only" />
                     </span>
                   </label>
-                  {productImage && (
-                    <div className="flex items-center gap-3 sm:col-span-2">
-                      <img src={productImage} alt="Product preview" className="h-16 w-16 rounded-lg border border-[#eadfd2] object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => { setProductImage(''); setProductImageName('') }}
-                        className="text-sm text-[#8e4a3e] underline underline-offset-2"
-                      >
-                        Remove image
-                      </button>
+                  <label className="text-sm font-medium">
+                    Available colors
+                    <input
+                      type="text"
+                      value={productColors}
+                      onChange={(event) => setProductColors(event.currentTarget.value)}
+                      placeholder="e.g. Black, Silver, Rose gold"
+                      className="mt-2 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-4 py-3 font-normal outline-none transition focus:border-[#b48645] focus:ring-2 focus:ring-[#b48645]/15"
+                    />
+                    <span className="mt-1 block text-xs font-normal text-[#806d5d]">Separate color choices with commas.</span>
+                  </label>
+                  <label className="text-sm font-medium sm:col-span-2">
+                    Product description
+                    <textarea
+                      value={productDescription}
+                      onChange={(event) => setProductDescription(event.currentTarget.value)}
+                      rows="3"
+                      placeholder="Describe the product"
+                      className="mt-2 w-full resize-y rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-4 py-3 font-normal outline-none transition focus:border-[#b48645] focus:ring-2 focus:ring-[#b48645]/15"
+                    />
+                  </label>
+                  {productImages.length > 0 && (
+                    <div className="flex flex-wrap gap-3 sm:col-span-2">
+                      {productImages.map((image, index) => (
+                        <div key={`${image.url}-${index}`} className="relative">
+                          <img src={image.url} alt={`${image.name} preview`} className="h-16 w-16 rounded-lg border border-[#eadfd2] object-cover" />
+                          {index === 0 && <span className="absolute -bottom-2 left-0 rounded bg-[#9b733b] px-1 text-[10px] text-white">Main</span>}
+                          <button
+                            type="button"
+                            onClick={() => setProductImages((current) => current.filter((_, imageIndex) => imageIndex !== index))}
+                            aria-label={`Remove ${image.name}`}
+                            className="absolute -right-2 -top-2 rounded-full bg-white p-1 text-[#8e4a3e] shadow"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   )}
                   <button

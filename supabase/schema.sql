@@ -21,8 +21,15 @@ create table if not exists public.products (
   tag text,
   category_id text not null references public.categories (id) on delete restrict,
   image_url text not null,
+  image_urls text[] not null default '{}',
+  description text not null default '',
+  colors text[] not null default '{}',
   created_at timestamptz not null default now()
 );
+
+alter table public.products add column if not exists image_urls text[] not null default '{}';
+alter table public.products add column if not exists description text not null default '';
+alter table public.products add column if not exists colors text[] not null default '{}';
 
 create table if not exists public.hero_images (
   id text primary key default gen_random_uuid()::text,

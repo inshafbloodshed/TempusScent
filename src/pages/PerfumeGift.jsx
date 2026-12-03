@@ -57,7 +57,7 @@ export default function PerfumeGift() {
             <ul className="mt-4 divide-y divide-emerald-200 rounded-lg bg-white/70 px-4">
               {order.items.map((item, index) => (
                 <li key={`${item.productId}-${index}`} className="flex justify-between gap-4 py-3 text-sm">
-                  <span>{item.name} × {item.quantity}{item.isGift ? ' (Free gift)' : ''}</span>
+                  <span>{item.name}{item.selectedColor ? ` (${item.selectedColor})` : ''} × {item.quantity}{item.isGift ? ' (Free gift)' : ''}</span>
                   <span>{item.isGift ? 'Free' : formatPrice(item.price * item.quantity)}</span>
                 </li>
               ))}
@@ -97,9 +97,9 @@ export default function PerfumeGift() {
             <section className="glass-panel mt-6 p-4 sm:p-5">
               <h2 className="font-serif text-xl font-bold text-brand-brown">Your order</h2>
               <ul className="mt-3 divide-y divide-brand-gold/15">
-                {cartItems.map(({ product, quantity }) => (
-                  <li key={product.id} className="flex justify-between gap-4 py-2 text-sm">
-                    <span>{product.name} × {quantity}</span>
+                {cartItems.map(({ product, quantity, selectedColor = '' }) => (
+                  <li key={`${product.id}-${selectedColor}`} className="flex justify-between gap-4 py-2 text-sm">
+                    <span>{product.name}{selectedColor ? ` (${selectedColor})` : ''} × {quantity}</span>
                     <span>{formatPrice(Number(product.price) * quantity)}</span>
                   </li>
                 ))}

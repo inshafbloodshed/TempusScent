@@ -32,6 +32,9 @@ const toProduct = (row, categoryById) => {
     tag: row.tag,
     category,
     image: row.image_url,
+    images: Array.isArray(row.image_urls) && row.image_urls.length ? row.image_urls : [row.image_url],
+    description: row.description ?? '',
+    colors: Array.isArray(row.colors) ? row.colors : [],
   }
 }
 
@@ -40,7 +43,7 @@ export async function fetchCatalog() {
   const [categoriesResult, productsResult, heroImagesResult, settingsResult] = await Promise.all([
     client.from('categories').select('id,name,image_url').order('sort_order').order('name'),
     client.from('products')
-      .select('id,name,price,old_price,rating,reviews,tag,category_id,image_url')
+      .select('id,name,price,old_price,rating,reviews,tag,category_id,image_url,image_urls,description,colors')
       .order('created_at', { ascending: false }),
     client.from('hero_images').select('id,name,image_url').order('sort_order'),
     client.from('store_settings').select('slideshow_enabled').eq('id', 1).maybeSingle(),
@@ -139,8 +142,11 @@ export async function addProduct(product) {
       tag: product.tag,
       category_id: category.id,
       image_url: product.image,
+      image_urls: product.images?.length ? product.images : [product.image],
+      description: product.description ?? '',
+      colors: product.colors ?? [],
     })
-    .select('id,name,price,old_price,rating,reviews,tag,category_id,image_url')
+    .select('id,name,price,old_price,rating,reviews,tag,category_id,image_url,image_urls,description,colors')
     .single()
 
   throwOnError(error)
@@ -253,7 +259,8 @@ export async function fetchOrderById(orderId) {
       productId: item.productId ?? item.product_id ?? '',
       name: item.name ?? 'Unknown Product',
       price: Number(item.price ?? 0),
-      quantity: Number(item.quantity ?? 0)
+      quantity: Number(item.quantity ?? 0),
+      selectedColor: item.selectedColor ?? item.selected_color ?? '',
     })),
     total: Number(data.total ?? 0),
     promo: data.promo ?? null

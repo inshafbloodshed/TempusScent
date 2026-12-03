@@ -109,19 +109,20 @@ export default function Cart() {
             <section className="glass-panel min-w-0 p-4 sm:p-7">
               <h2 className="mb-5 font-serif text-xl font-bold">Cart items <span className="font-sans text-sm font-medium text-brand-brown/60">({cartItems.length})</span></h2>
               <ul className="divide-y divide-brand-gold/15">
-                {cartItems.map(({ product, quantity }) => (
-                  <li key={product.id} className="flex min-w-0 gap-3 py-5 first:pt-0 last:pb-0 sm:gap-4">
-                    <img src={product.image} alt={product.name} className="h-20 w-20 shrink-0 rounded-2xl bg-brand-bg object-cover sm:h-28 sm:w-28" />
+                {cartItems.map(({ product, quantity, selectedColor = '' }) => (
+                  <li key={`${product.id}-${selectedColor}`} className="flex min-w-0 gap-3 py-5 first:pt-0 last:pb-0 sm:gap-4">
+                    <img src={product.images?.[0] ?? product.image} alt={product.name} className="h-20 w-20 shrink-0 rounded-2xl bg-brand-bg object-cover sm:h-28 sm:w-28" />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-brand-brown">{product.name}</p>
                       <p className="mt-1 text-xs uppercase tracking-wider text-brand-brown/50">{product.category}</p>
+                      {selectedColor && <p className="mt-1 text-sm text-brand-brown/70">Color: {selectedColor}</p>}
                       <p className="mt-2 font-bold">{formatPrice(product.price)}</p>
                       <div className="mt-3 flex items-center gap-3">
                         <div className="inline-flex items-center rounded-full border border-brand-gold/30">
                           <button
                             type="button"
-                            onClick={() => updateCartQuantity(product.id, quantity - 1)}
-                            aria-label={`Decrease ${product.name} quantity`}
+                            onClick={() => updateCartQuantity(product.id, quantity - 1, selectedColor)}
+                            aria-label={`Decrease ${product.name}${selectedColor ? ` in ${selectedColor}` : ''} quantity`}
                             className="rounded-l-full p-2 hover:bg-brand-gold/10"
                           >
                             <Minus size={14} />
@@ -129,8 +130,8 @@ export default function Cart() {
                           <span className="min-w-8 text-center text-sm" aria-label={`Quantity ${quantity}`}>{quantity}</span>
                           <button
                             type="button"
-                            onClick={() => updateCartQuantity(product.id, quantity + 1)}
-                            aria-label={`Increase ${product.name} quantity`}
+                            onClick={() => updateCartQuantity(product.id, quantity + 1, selectedColor)}
+                            aria-label={`Increase ${product.name}${selectedColor ? ` in ${selectedColor}` : ''} quantity`}
                             className="rounded-r-full p-2 hover:bg-brand-gold/10"
                           >
                             <Plus size={14} />
@@ -138,8 +139,8 @@ export default function Cart() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => removeFromCart(product.id)}
-                          aria-label={`Remove ${product.name} from cart`}
+                          onClick={() => removeFromCart(product.id, selectedColor)}
+                          aria-label={`Remove ${product.name}${selectedColor ? ` in ${selectedColor}` : ''} from cart`}
                           className="p-2 text-red-700 transition hover:text-red-900"
                         >
                           <Trash2 size={17} />
