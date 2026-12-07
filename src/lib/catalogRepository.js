@@ -41,7 +41,7 @@ const toProduct = (row, categoryById) => {
 export async function fetchCatalog() {
   const client = getClient()
   const [categoriesResult, productsResult, heroImagesResult, settingsResult] = await Promise.all([
-    client.from('categories').select('id,name,image_url').order('sort_order').order('name'),
+    client.from('categories').select('id,name,image_url,discount_amount').order('sort_order').order('name'),
     client.from('products')
       .select('id,name,price,old_price,rating,reviews,tag,category_id,image_url,image_urls,description,colors')
       .order('created_at', { ascending: false }),
@@ -57,6 +57,9 @@ export async function fetchCatalog() {
   const categoryById = new Map(categoriesResult.data.map((category) => [category.id, category.name]))
   return {
     categories: categoriesResult.data.map((category) => category.name),
+    categoryDiscounts: Object.fromEntries(
+      categoriesResult.data.map((category) => [category.name, Number(category.discount_amount) || 0]),
+    ),
     categoryImages: Object.fromEntries(
       categoriesResult.data
         .filter((category) => category.image_url)
@@ -90,7 +93,19 @@ export async function addCategory(name, imageUrl, sortOrder) {
   const { data, error } = await getClient()
     .from('categories')
     .insert({ name, image_url: imageUrl || null, sort_order: sortOrder })
-    .select('id,name,image_url')
+    .select('id,name,image_url,discount_amount')
+    .single()
+
+  throwOnError(error)
+  return data
+}
+
+export async function updateCategoryDiscount(name, discountAmount) {
+  const { data, error } = await getClient()
+    .from('categories')
+    .update({ discount_amount: discountAmount })
+    .eq('name', name)
+    .select('id')
     .single()
 
   throwOnError(error)
@@ -152,6 +167,39 @@ export async function addProduct(product) {
   throwOnError(error)
   const categoryById = new Map([[category.id, product.category]])
   return toProduct(data, categoryById)
+}
+
+export async function updateProduct(productId, product) {
+  const client = getClient()
+  const { data: category, error: categoryError } = await client
+    .from('categories')
+    .select('id')
+    .eq('name', product.category)
+    .single()
+
+  throwOnError(categoryError)
+
+  const { data, error } = await client
+    .from('products')
+    .update({
+      name: product.name,
+      price: product.price,
+      old_price: product.oldPrice,
+      rating: product.rating,
+      reviews: product.reviews,
+      tag: product.tag,
+      category_id: category.id,
+      image_url: product.image,
+      image_urls: product.images?.length ? product.images : [product.image],
+      description: product.description ?? '',
+      colors: product.colors ?? [],
+    })
+    .eq('id', productId)
+    .select('id,name,price,old_price,rating,reviews,tag,category_id,image_url,image_urls,description,colors')
+    .single()
+
+  throwOnError(error)
+  return toProduct(data, new Map([[category.id, product.category]]))
 }
 
 export async function removeProduct(productId) {

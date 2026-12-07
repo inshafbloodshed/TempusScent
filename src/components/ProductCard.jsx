@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Heart, Image as ImageIcon, ShoppingCart, Star, X } from 'lucide-react';
 import { useStore } from '../lib/useStore';
+import { getDiscountedPrice } from '../lib/pricing';
 import Toast from './Toast';
 
 export default function ProductCard({ product }) {
-  const { favorites, toggleFavorite, addToCart } = useStore();
+  const { favorites, categoryDiscounts, toggleFavorite, addToCart } = useStore();
+  const discountedPrice = getDiscountedPrice(product, categoryDiscounts);
+  const hasCategoryDiscount = discountedPrice < Number(product.price);
   const isFavorite = favorites.includes(product.id);
   const images = Array.isArray(product.images) && product.images.length
     ? product.images
@@ -95,9 +98,13 @@ export default function ProductCard({ product }) {
           )}
           <div className="mb-3 flex flex-wrap items-end gap-x-2 gap-y-0.5 sm:mb-4">
             <span className="text-base font-bold text-brand-brown sm:text-lg">
-              Rs. {Number(product.price).toLocaleString('en-LK')}
+              Rs. {discountedPrice.toLocaleString('en-LK')}
             </span>
-            {product.oldPrice && (
+            {hasCategoryDiscount ? (
+              <span className="mb-1 text-sm text-gray-400 line-through">
+                Rs. {Number(product.price).toLocaleString('en-LK')}
+              </span>
+            ) : product.oldPrice && (
               <span className="mb-1 text-sm text-gray-400 line-through">
                 Rs. {Number(product.oldPrice).toLocaleString('en-LK')}
               </span>
@@ -170,8 +177,13 @@ export default function ProductCard({ product }) {
                 {product.description || 'No description available.'}
               </p>
               <p className="mt-4 text-xl font-bold text-brand-brown">
-                Rs. {Number(product.price).toLocaleString('en-LK')}
+                Rs. {discountedPrice.toLocaleString('en-LK')}
               </p>
+              {hasCategoryDiscount && (
+                <p className="mt-1 text-sm text-brand-brown/55 line-through">
+                  Rs. {Number(product.price).toLocaleString('en-LK')}
+                </p>
+              )}
               {colors.length > 0 && (
                 <fieldset className="mt-5">
                   <legend className="mb-2 text-sm font-semibold text-brand-brown">Choose a color</legend>

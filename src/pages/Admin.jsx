@@ -8,7 +8,9 @@ import {
   LayoutDashboard,
   LogOut,
   PackagePlus,
+  Pencil,
   Plus,
+  Save,
   Settings2,
   Trash2,
   Upload,
@@ -29,6 +31,7 @@ export default function Admin() {
     heroImages,
     slideshowEnabled,
     categories,
+    categoryDiscounts,
     categoryImages,
     catalogLoading,
     products,
@@ -39,7 +42,9 @@ export default function Admin() {
     addCategory,
     removeCategory,
     updateCategoryImage,
+    updateCategoryDiscount,
     addProduct,
+    updateProduct,
     removeProduct,
   } = useStore()
   const [activeSection, setActiveSection] = useState('overview')
@@ -52,6 +57,9 @@ export default function Admin() {
   const [productDescription, setProductDescription] = useState('')
   const [productColors, setProductColors] = useState('')
   const [productImages, setProductImages] = useState([])
+  const [discountCategory, setDiscountCategory] = useState(categories[0] ?? '')
+  const [discountAmount, setDiscountAmount] = useState('')
+  const [editingProduct, setEditingProduct] = useState(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [adminSession, setAdminSession] = useState(null)
@@ -62,6 +70,9 @@ export default function Admin() {
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [authError, setAuthError] = useState('')
+  const activeDiscountCategory = categories.includes(discountCategory)
+    ? discountCategory
+    : categories[0] ?? ''
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -203,6 +214,28 @@ export default function Admin() {
     }
   }
 
+  const handleEditProductImages = async (event) => {
+    const input = event.currentTarget
+    const files = Array.from(input.files ?? [])
+    if (!files.length) return
+
+    setError('')
+    setMessage('')
+    try {
+      const uploadedImages = await Promise.all(files.map(async (file) => ({
+        url: await uploadStoreImage(file, 'products'),
+        name: file.name,
+      })))
+      setEditingProduct((current) => current
+        ? { ...current, images: [...current.images, ...uploadedImages.map((image) => image.url)] }
+        : current)
+    } catch (uploadError) {
+      announceError(uploadError instanceof Error ? uploadError.message : 'The product images could not be added.')
+    } finally {
+      input.value = ''
+    }
+  }
+
   const handleCategoryImage = async (event) => {
     const input = event.currentTarget
     const file = input.files?.[0]
@@ -294,6 +327,80 @@ export default function Admin() {
     }
   }
 
+  const handleSetCategoryDiscount = async (event) => {
+    event.preventDefault()
+    const amount = Number(discountAmount || categoryDiscounts?.[activeDiscountCategory])
+    if (!activeDiscountCategory) return announceError('Choose a category for this discount.')
+    if (!Number.isFinite(amount) || amount <= 0) return announceError('Enter a discount amount greater than zero.')
+
+    setError('')
+    setMessage('')
+    try {
+      const saved = await updateCategoryDiscount(activeDiscountCategory, amount)
+      if (!saved) throw new Error('The discount could not be saved in this browser. Free up browser storage and try again.')
+      setMessage(`Rs. ${amount.toLocaleString('en-LK')} discount saved for ${activeDiscountCategory}.`)
+    } catch (discountError) {
+      announceError(discountError instanceof Error ? discountError.message : 'The category discount could not be saved.')
+    }
+  }
+
+  const handleRemoveCategoryDiscount = async () => {
+    if (!activeDiscountCategory) return
+    setError('')
+    setMessage('')
+    try {
+      const saved = await updateCategoryDiscount(activeDiscountCategory, 0)
+      if (!saved) throw new Error('The discount could not be removed in this browser. Free up browser storage and try again.')
+      setDiscountAmount('')
+      setMessage(`Discount removed from ${activeDiscountCategory}.`)
+    } catch (discountError) {
+      announceError(discountError instanceof Error ? discountError.message : 'The category discount could not be removed.')
+    }
+  }
+
+  const startProductEdit = (product) => {
+    setEditingProduct({
+      ...product,
+      images: Array.isArray(product.images) && product.images.length ? product.images : [product.image],
+      colorsText: Array.isArray(product.colors) ? product.colors.join(', ') : '',
+    })
+    setError('')
+    setMessage('')
+  }
+
+  const handleUpdateProduct = async (event) => {
+    event.preventDefault()
+    if (!editingProduct?.name.trim()) return announceError('Enter a product name.')
+    if (!Number.isFinite(Number(editingProduct.price)) || Number(editingProduct.price) <= 0) {
+      return announceError('Enter a price greater than zero.')
+    }
+    if (!editingProduct.category) return announceError('Choose a product category.')
+    if (!editingProduct.images.length) return announceError('Choose at least one product image.')
+
+    setError('')
+    setMessage('')
+    try {
+      const saved = await updateProduct(editingProduct.id, {
+        name: editingProduct.name.trim(),
+        price: Number(editingProduct.price),
+        oldPrice: editingProduct.oldPrice ? Number(editingProduct.oldPrice) : null,
+        rating: editingProduct.rating,
+        reviews: editingProduct.reviews,
+        tag: editingProduct.tag || null,
+        category: editingProduct.category,
+        description: (editingProduct.description ?? '').trim(),
+        image: editingProduct.images[0],
+        images: editingProduct.images,
+        colors: [...new Set(editingProduct.colorsText.split(',').map((color) => color.trim()).filter(Boolean))],
+      })
+      if (!saved) throw new Error('Product changes could not be saved in this browser. Free up browser storage and try again.')
+      setEditingProduct(null)
+      setMessage('Product updated.')
+    } catch (updateError) {
+      announceError(updateError instanceof Error ? updateError.message : 'The product could not be updated.')
+    }
+  }
+
   const handleRemoveCategory = async (category) => {
     const inUse = products.some((product) => product.category === category)
     if (inUse) {
@@ -306,6 +413,11 @@ export default function Admin() {
     try {
       await removeCategory(category)
       if (productCategory === category) setProductCategory(categories.find((item) => item !== category) ?? '')
+      if (discountCategory === category) {
+        const nextCategory = categories.find((item) => item !== category) ?? ''
+        setDiscountCategory(nextCategory)
+        setDiscountAmount(categoryDiscounts?.[nextCategory] ? String(categoryDiscounts[nextCategory]) : '')
+      }
       setMessage(`${category} category deleted.`)
     } catch (removeError) {
       announceError(removeError instanceof Error ? removeError.message : 'The category could not be deleted.')
@@ -661,6 +773,51 @@ export default function Admin() {
                   })}
                   {categories.length === 0 && <li className="text-sm text-[#806d5d]">No categories yet. Add one to start listing products.</li>}
                 </ul>
+                <form onSubmit={handleSetCategoryDiscount} className="mt-6 grid gap-3 border-t border-[#eadfd2] pt-5 sm:grid-cols-[minmax(0,1fr)_minmax(160px,220px)_auto_auto] sm:items-end">
+                  <label className="text-sm font-medium">
+                    Category discount
+                    <select
+                      value={activeDiscountCategory}
+                      onChange={(event) => {
+                        const category = event.currentTarget.value
+                        setDiscountCategory(category)
+                        setDiscountAmount(categoryDiscounts?.[category] ? String(categoryDiscounts[category]) : '')
+                      }}
+                      disabled={categories.length === 0}
+                      className="mt-2 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-4 py-3 font-normal outline-none transition focus:border-[#b48645] focus:ring-2 focus:ring-[#b48645]/15 disabled:opacity-50"
+                    >
+                      {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                    </select>
+                  </label>
+                  <label className="text-sm font-medium">
+                    Amount off each product (Rs.)
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={discountAmount || categoryDiscounts?.[activeDiscountCategory] || ''}
+                      onChange={(event) => setDiscountAmount(event.currentTarget.value)}
+                      placeholder="e.g. 500"
+                      disabled={categories.length === 0}
+                      className="mt-2 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-4 py-3 font-normal outline-none transition focus:border-[#b48645] focus:ring-2 focus:ring-[#b48645]/15 disabled:opacity-50"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={categories.length === 0}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#9b733b] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#805d2e] disabled:opacity-50"
+                  >
+                    <Save size={16} /> Set discount
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRemoveCategoryDiscount}
+                    disabled={!activeDiscountCategory || !Number(categoryDiscounts?.[activeDiscountCategory])}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d9c8b3] px-4 py-3 text-sm font-semibold text-[#805d2e] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <X size={16} /> Remove discount
+                  </button>
+                </form>
               </div>
 
               <div className="glass-panel min-w-0 p-4 sm:p-6">
@@ -776,8 +933,20 @@ export default function Admin() {
                         <img src={product.image} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-[#f4eee7] object-cover" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold">{product.name}</p>
-                          <p className="mt-1 text-xs text-[#806d5d]">{product.category} · Rs. {Number(product.price).toLocaleString('en-LK')}</p>
+                          <p className="mt-1 text-xs text-[#806d5d]">
+                            {product.category} · Rs. {Number(product.price).toLocaleString('en-LK')}
+                            {Number(categoryDiscounts?.[product.category]) > 0
+                              && ` · Rs. ${Number(categoryDiscounts[product.category]).toLocaleString('en-LK')} off`}
+                          </p>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => editingProduct?.id === product.id ? setEditingProduct(null) : startProductEdit(product)}
+                          aria-label={`Edit ${product.name}`}
+                          className="rounded-lg p-2 text-[#805d2e] transition hover:bg-[#f6efe5]"
+                        >
+                          <Pencil size={17} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleRemoveProduct(product.id)}
@@ -786,6 +955,105 @@ export default function Admin() {
                         >
                           <Trash2 size={17} />
                         </button>
+                        {editingProduct?.id === product.id && (
+                          <form onSubmit={handleUpdateProduct} className="grid w-full gap-3 border-t border-[#f0e9e1] pt-4">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <label className="text-sm font-medium">
+                                Product name
+                                <input
+                                  type="text"
+                                  value={editingProduct.name}
+                                  onChange={(event) => setEditingProduct({ ...editingProduct, name: event.currentTarget.value })}
+                                  className="mt-1.5 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-3 py-2.5 font-normal"
+                                />
+                              </label>
+                              <label className="text-sm font-medium">
+                                Price (Rs.)
+                                <input
+                                  type="number"
+                                  min="0.01"
+                                  step="0.01"
+                                  value={editingProduct.price}
+                                  onChange={(event) => setEditingProduct({ ...editingProduct, price: event.currentTarget.value })}
+                                  className="mt-1.5 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-3 py-2.5 font-normal"
+                                />
+                              </label>
+                              <label className="text-sm font-medium">
+                                Category
+                                <select
+                                  value={editingProduct.category}
+                                  onChange={(event) => setEditingProduct({ ...editingProduct, category: event.currentTarget.value })}
+                                  className="mt-1.5 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-3 py-2.5 font-normal"
+                                >
+                                  {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                                </select>
+                              </label>
+                              <label className="text-sm font-medium">
+                                Tag
+                                <input
+                                  type="text"
+                                  value={editingProduct.tag ?? ''}
+                                  onChange={(event) => setEditingProduct({ ...editingProduct, tag: event.currentTarget.value })}
+                                  placeholder="Optional"
+                                  className="mt-1.5 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-3 py-2.5 font-normal"
+                                />
+                              </label>
+                            </div>
+                            <label className="text-sm font-medium">
+                              Product images
+                              <span className="mt-1.5 flex min-h-[46px] cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#d9c8b3] bg-[#fdfbf9] px-3 py-2 text-sm font-normal text-[#806d5d]">
+                                <ImagePlus size={17} className="text-[#9b733b]" /> Add images
+                                <input type="file" accept="image/*" multiple onChange={handleEditProductImages} className="sr-only" />
+                              </span>
+                            </label>
+                            <div className="flex flex-wrap gap-3">
+                              {editingProduct.images.map((image, index) => (
+                                <div key={`${image}-${index}`} className="relative">
+                                  <img src={image} alt={`Product image ${index + 1}`} className="h-16 w-16 rounded-lg border border-[#eadfd2] object-cover" />
+                                  {index === 0 && <span className="absolute -bottom-2 left-0 rounded bg-[#9b733b] px-1 text-[10px] text-white">Main</span>}
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingProduct({
+                                      ...editingProduct,
+                                      images: editingProduct.images.filter((_, imageIndex) => imageIndex !== index),
+                                    })}
+                                    aria-label={`Remove product image ${index + 1}`}
+                                    className="absolute -right-2 -top-2 rounded-full bg-white p-1 text-[#8e4a3e] shadow"
+                                  >
+                                    <X size={14} />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                            <label className="text-sm font-medium">
+                              Available colors
+                              <input
+                                type="text"
+                                value={editingProduct.colorsText}
+                                onChange={(event) => setEditingProduct({ ...editingProduct, colorsText: event.currentTarget.value })}
+                                placeholder="Separate colors with commas"
+                                className="mt-1.5 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-3 py-2.5 font-normal"
+                              />
+                            </label>
+                            <label className="text-sm font-medium">
+                              Description
+                              <textarea
+                                value={editingProduct.description ?? ''}
+                                onChange={(event) => setEditingProduct({ ...editingProduct, description: event.currentTarget.value })}
+                                rows="3"
+                                className="mt-1.5 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-3 py-2.5 font-normal"
+                              />
+                            </label>
+                            <div className="flex gap-2">
+                              <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-[#9b733b] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#805d2e]">
+                                <Save size={16} /> Save changes
+                              </button>
+                              <button type="button" onClick={() => setEditingProduct(null)} className="rounded-xl border border-[#d9c8b3] px-4 py-2.5 text-sm font-semibold text-[#805d2e]">
+                                Cancel
+                              </button>
+                            </div>
+                          </form>
+                        )}
                       </li>
                     ))}
                   </ul>

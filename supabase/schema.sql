@@ -7,9 +7,12 @@ create table if not exists public.categories (
   id text primary key default gen_random_uuid()::text,
   name text not null unique,
   image_url text,
+  discount_amount numeric(12, 2) not null default 0 check (discount_amount >= 0),
   sort_order integer not null default 0,
   created_at timestamptz not null default now()
 );
+
+alter table public.categories add column if not exists discount_amount numeric(12, 2) not null default 0 check (discount_amount >= 0);
 
 create table if not exists public.products (
   id text primary key default gen_random_uuid()::text,

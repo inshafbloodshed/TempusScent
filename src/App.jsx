@@ -3,7 +3,6 @@ import Home from './pages/Home'
 import Admin from './pages/Admin'
 import Cart from './pages/Cart'
 import Favorites from './pages/Favorites'
-import PerfumeGift from './pages/PerfumeGift'
 import Categories from './pages/Categories'
 import OrderDetails from './pages/OrderDetails' // <-- Import added
 import { StoreProvider } from './contexts/StoreContext'
@@ -14,7 +13,6 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/perfumes" element={<PerfumeGift />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/cart" element={<Cart />} />

@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useStore } from '../lib/useStore';
 import { getWhatsAppOrderUrl, openWhatsAppOrder } from '../lib/whatsappOrder';
+import { getDiscountedPrice } from '../lib/pricing';
 
 const formatPrice = (amount) => `Rs. ${Number(amount).toLocaleString('en-LK')}`;
 
 export default function Cart() {
-  const { cart, products, updateCartQuantity, removeFromCart, placeOrder, checkPromoEligibility } = useStore();
-  const navigate = useNavigate();
+  const { cart, products, categoryDiscounts, updateCartQuantity, removeFromCart, placeOrder } = useStore();
   const [orderConfirmation, setOrderConfirmation] = useState(null);
   const [whatsAppUrl, setWhatsAppUrl] = useState('');
   const [orderError, setOrderError] = useState('');
@@ -19,7 +19,7 @@ export default function Cart() {
     .map((item) => ({ ...item, product: products.find((product) => product.id === item.productId) }))
     .filter((item) => item.product);
     
-  const total = cartItems.reduce((sum, item) => sum + Number(item.product.price) * item.quantity, 0);
+  const total = cartItems.reduce((sum, item) => sum + getDiscountedPrice(item.product, categoryDiscounts) * item.quantity, 0);
 
   const handlePlaceOrder = (event) => {
     event.preventDefault();
@@ -44,11 +44,6 @@ export default function Cart() {
     );
 
     if (!form.reportValidity()) return;
-
-    if (checkPromoEligibility(mobile)) {
-      navigate('/perfumes', { state: { checkout: { name, mobile, address } } });
-      return;
-    }
 
     finalizeOrder({ name, mobile, address });
   };
@@ -87,13 +82,6 @@ export default function Cart() {
             >
               Send order to admin on WhatsApp
             </a>
-            
-            {orderConfirmation.promo && (
-              <div className="mt-3 rounded-lg bg-emerald-100 p-3 text-sm border border-emerald-200">
-                <p className="font-bold text-emerald-900">First-order gift applied</p>
-                <p>Your free perfume: <strong>{orderConfirmation.promo.perfume}</strong></p>
-              </div>
-            )}
           </section>
         )}
 
@@ -116,7 +104,10 @@ export default function Cart() {
                       <p className="font-semibold text-brand-brown">{product.name}</p>
                       <p className="mt-1 text-xs uppercase tracking-wider text-brand-brown/50">{product.category}</p>
                       {selectedColor && <p className="mt-1 text-sm text-brand-brown/70">Color: {selectedColor}</p>}
-                      <p className="mt-2 font-bold">{formatPrice(product.price)}</p>
+                      <p className="mt-2 font-bold">{formatPrice(getDiscountedPrice(product, categoryDiscounts))}</p>
+                      {getDiscountedPrice(product, categoryDiscounts) < Number(product.price) && (
+                        <p className="text-sm text-brand-brown/50 line-through">{formatPrice(product.price)}</p>
+                      )}
                       <div className="mt-3 flex items-center gap-3">
                         <div className="inline-flex items-center rounded-full border border-brand-gold/30">
                           <button
@@ -147,7 +138,7 @@ export default function Cart() {
                         </button>
                       </div>
                     </div>
-                    <p className="hidden shrink-0 font-semibold sm:block">{formatPrice(Number(product.price) * quantity)}</p>
+                    <p className="hidden shrink-0 font-semibold sm:block">{formatPrice(getDiscountedPrice(product, categoryDiscounts) * quantity)}</p>
                   </li>
                 ))}
               </ul>

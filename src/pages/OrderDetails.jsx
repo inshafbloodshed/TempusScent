@@ -133,13 +133,6 @@ export default function OrderDetails() {
               )}
             </section>
 
-            {order.promo && (
-              <section className="bg-green-50/50 p-4 rounded-xl border border-green-200">
-                <h3 className="text-sm font-bold text-green-800 mb-1">First-Time Customer Promo Applied</h3>
-                <p className="text-sm text-green-700">Free Gift: {order.promo.perfume || 'Gift'} (20% discount applied)</p>
-              </section>
-            )}
-
             <div className="border-t border-brand-gold/20 pt-4 flex justify-between items-center">
               <span className="text-lg font-serif font-bold text-brand-brown">Total Amount</span>
               <span className="text-2xl font-bold text-brand-gold-dark">

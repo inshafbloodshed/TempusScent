@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { StoreContext } from './storeContextValue'
-import { isEligibleGiftPerfume } from '../lib/perfumeGift'
 import { isSupabaseConfigured } from '../lib/supabase'
 import {
   addCategory as insertCategory,
@@ -12,7 +11,10 @@ import {
   removeProduct as deleteProduct,
   setSlideshowEnabled as saveSlideshowEnabled,
   updateCategoryImage as saveCategoryImage,
+  updateCategoryDiscount as saveCategoryDiscount,
+  updateProduct as saveProduct,
 } from '../lib/catalogRepository'
+import { getDiscountedPrice } from '../lib/pricing'
 
 const STORAGE_KEY = 'tempus-scent-store'
 
@@ -26,6 +28,7 @@ const initialData = {
   ],
   slideshowEnabled: false,
   categories: ['Mens', 'Ladies', 'Kids', 'Sports and outdoor', 'Office and school', 'Electronics'],
+  categoryDiscounts: {},
   categoryImages: {},
   favorites: [],
   cart: [],
@@ -105,6 +108,9 @@ function loadStore() {
           ? parsed.slideshowEnabled
           : initialData.slideshowEnabled,
         categories: Array.isArray(parsed.categories) ? parsed.categories : initialData.categories,
+        categoryDiscounts: parsed.categoryDiscounts && typeof parsed.categoryDiscounts === 'object'
+          ? parsed.categoryDiscounts
+          : initialData.categoryDiscounts,
         categoryImages: parsed.categoryImages && typeof parsed.categoryImages === 'object'
           ? parsed.categoryImages
           : initialData.categoryImages,
@@ -235,6 +241,7 @@ export function StoreProvider({ children }) {
       return updateData((current) => ({
         ...current,
         categories: [...current.categories, category],
+        categoryDiscounts: { ...current.categoryDiscounts, [category]: 0 },
         categoryImages: image
           ? { ...current.categoryImages, [category]: image }
           : current.categoryImages,
@@ -245,6 +252,7 @@ export function StoreProvider({ children }) {
     updateCatalogData((current) => ({
       ...current,
       categories: [...current.categories, category],
+      categoryDiscounts: { ...current.categoryDiscounts, [category]: 0 },
       categoryImages: savedCategory.image_url
         ? { ...current.categoryImages, [category]: savedCategory.image_url }
         : current.categoryImages,
@@ -260,9 +268,29 @@ export function StoreProvider({ children }) {
       return {
         ...current,
         categories: current.categories.filter((item) => item !== category),
+        categoryDiscounts: Object.fromEntries(
+          Object.entries(current.categoryDiscounts).filter(([item]) => item !== category),
+        ),
         categoryImages,
       }
     })
+  }
+
+  const updateCategoryDiscount = async (category, discountAmount) => {
+    if (isSupabaseConfigured) {
+      await saveCategoryDiscount(category, discountAmount)
+    } else {
+      return updateData((current) => ({
+        ...current,
+        categoryDiscounts: { ...current.categoryDiscounts, [category]: discountAmount },
+      }))
+    }
+
+    updateCatalogData((current) => ({
+      ...current,
+      categoryDiscounts: { ...current.categoryDiscounts, [category]: discountAmount },
+    }))
+    return true
   }
 
   const updateCategoryImage = async (category, image) => {
@@ -285,6 +313,22 @@ export function StoreProvider({ children }) {
     updateCatalogData((current) => ({
       ...current,
       products: [savedProduct, ...current.products],
+    }))
+    return true
+  }
+
+  const updateProduct = async (productId, product) => {
+    if (!isSupabaseConfigured) {
+      return updateData((current) => ({
+        ...current,
+        products: current.products.map((item) => item.id === productId ? { ...item, ...product } : item),
+      }))
+    }
+
+    const savedProduct = await saveProduct(productId, product)
+    updateCatalogData((current) => ({
+      ...current,
+      products: current.products.map((item) => item.id === productId ? savedProduct : item),
     }))
     return true
   }
@@ -346,30 +390,11 @@ export function StoreProvider({ children }) {
 
   const normalizeMobile = (mobile) => String(mobile ?? '').replace(/\D/g, '')
 
-  const checkPromoEligibility = (mobile) => {
-    const cleanNumber = normalizeMobile(mobile)
-    if (!cleanNumber) return false
-
-    return !dataRef.current.orders.some(
-      (order) => normalizeMobile(order.customer?.mobile) === cleanNumber
-    )
-  }
-
-  const placeOrder = (customer, promo = null) => {
+  const placeOrder = (customer) => {
     const current = dataRef.current
     if (!current.cart.length) return null
     const mobile = normalizeMobile(customer.mobile)
     if (mobile.length < 7 || mobile.length > 15) return null
-
-    const isFirstOrder = !current.orders.some(
-      (order) => normalizeMobile(order.customer?.mobile) === mobile
-    )
-    const giftPerfume = promo?.giftProductId
-      ? current.products.find((product) => product.id === promo.giftProductId)
-      : null
-    if (isFirstOrder !== Boolean(giftPerfume) || (giftPerfume && !isEligibleGiftPerfume(giftPerfume))) {
-      return null
-    }
 
     const orderItems = current.cart.map((item) => {
       const product = current.products.find((entry) => entry.id === item.productId)
@@ -377,7 +402,8 @@ export function StoreProvider({ children }) {
       return {
         productId: product.id,
         name: product.name,
-        price: Number(product.price),
+        price: getDiscountedPrice(product, current.categoryDiscounts),
+        originalPrice: Number(product.price),
         quantity: item.quantity,
         selectedColor: item.selectedColor ?? '',
       }
@@ -385,18 +411,8 @@ export function StoreProvider({ children }) {
 
     if (orderItems.some((item) => !item)) return null
 
-    const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
-    const discountAmount = giftPerfume ? subtotal * 0.2 : 0
-    const finalTotal = subtotal - discountAmount
-    if (giftPerfume) {
-      orderItems.push({
-        productId: giftPerfume.id,
-        name: giftPerfume.name,
-        price: 0,
-        quantity: 1,
-        isGift: true,
-      })
-    }
+    const subtotal = orderItems.reduce((sum, item) => sum + item.originalPrice * item.quantity, 0)
+    const total = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
 
     const order = {
       id: createId(),
@@ -404,16 +420,9 @@ export function StoreProvider({ children }) {
       customer,
       items: orderItems,
       subtotal,
-      discountAmount,
-      total: finalTotal,
-      promo: giftPerfume
-        ? {
-          giftProductId: giftPerfume.id,
-          perfume: giftPerfume.name,
-          discountPercent: 20,
-          discountAmount,
-        }
-        : null,
+      discountAmount: subtotal - total,
+      total,
+      promo: null,
     }
 
     const saved = updateData((latest) => ({
@@ -437,14 +446,15 @@ export function StoreProvider({ children }) {
         addCategory,
         removeCategory,
         updateCategoryImage,
+        updateCategoryDiscount,
         addProduct,
+        updateProduct,
         removeProduct,
         toggleFavorite,
         addToCart,
         updateCartQuantity,
         removeFromCart,
         placeOrder,
-        checkPromoEligibility,
       }}
     >
       {children}
