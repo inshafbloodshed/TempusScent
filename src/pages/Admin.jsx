@@ -31,7 +31,7 @@ export default function Admin() {
     heroImages,
     slideshowEnabled,
     categories,
-    categoryDiscounts,
+    categoryDiscountPercents,
     categoryImages,
     catalogLoading,
     products,
@@ -58,7 +58,7 @@ export default function Admin() {
   const [productColors, setProductColors] = useState('')
   const [productImages, setProductImages] = useState([])
   const [discountCategory, setDiscountCategory] = useState(categories[0] ?? '')
-  const [discountAmount, setDiscountAmount] = useState('')
+  const [discountPercent, setDiscountPercent] = useState('')
   const [editingProduct, setEditingProduct] = useState(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -329,16 +329,18 @@ export default function Admin() {
 
   const handleSetCategoryDiscount = async (event) => {
     event.preventDefault()
-    const amount = Number(discountAmount || categoryDiscounts?.[activeDiscountCategory])
+    const percent = Number(discountPercent || categoryDiscountPercents?.[activeDiscountCategory])
     if (!activeDiscountCategory) return announceError('Choose a category for this discount.')
-    if (!Number.isFinite(amount) || amount <= 0) return announceError('Enter a discount amount greater than zero.')
+    if (!Number.isFinite(percent) || percent <= 0 || percent > 100) {
+      return announceError('Enter a discount percentage greater than 0 and no more than 100.')
+    }
 
     setError('')
     setMessage('')
     try {
-      const saved = await updateCategoryDiscount(activeDiscountCategory, amount)
+      const saved = await updateCategoryDiscount(activeDiscountCategory, percent)
       if (!saved) throw new Error('The discount could not be saved in this browser. Free up browser storage and try again.')
-      setMessage(`Rs. ${amount.toLocaleString('en-LK')} discount saved for ${activeDiscountCategory}.`)
+      setMessage(`${percent}% discount saved for ${activeDiscountCategory}.`)
     } catch (discountError) {
       announceError(discountError instanceof Error ? discountError.message : 'The category discount could not be saved.')
     }
@@ -351,7 +353,7 @@ export default function Admin() {
     try {
       const saved = await updateCategoryDiscount(activeDiscountCategory, 0)
       if (!saved) throw new Error('The discount could not be removed in this browser. Free up browser storage and try again.')
-      setDiscountAmount('')
+      setDiscountPercent('')
       setMessage(`Discount removed from ${activeDiscountCategory}.`)
     } catch (discountError) {
       announceError(discountError instanceof Error ? discountError.message : 'The category discount could not be removed.')
@@ -416,7 +418,7 @@ export default function Admin() {
       if (discountCategory === category) {
         const nextCategory = categories.find((item) => item !== category) ?? ''
         setDiscountCategory(nextCategory)
-        setDiscountAmount(categoryDiscounts?.[nextCategory] ? String(categoryDiscounts[nextCategory]) : '')
+        setDiscountPercent(categoryDiscountPercents?.[nextCategory] ? String(categoryDiscountPercents[nextCategory]) : '')
       }
       setMessage(`${category} category deleted.`)
     } catch (removeError) {
@@ -781,7 +783,7 @@ export default function Admin() {
                       onChange={(event) => {
                         const category = event.currentTarget.value
                         setDiscountCategory(category)
-                        setDiscountAmount(categoryDiscounts?.[category] ? String(categoryDiscounts[category]) : '')
+                        setDiscountPercent(categoryDiscountPercents?.[category] ? String(categoryDiscountPercents[category]) : '')
                       }}
                       disabled={categories.length === 0}
                       className="mt-2 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-4 py-3 font-normal outline-none transition focus:border-[#b48645] focus:ring-2 focus:ring-[#b48645]/15 disabled:opacity-50"
@@ -790,17 +792,18 @@ export default function Admin() {
                     </select>
                   </label>
                   <label className="text-sm font-medium">
-                    Amount off each product (Rs.)
+                    Discount percentage
                     <input
                       type="number"
-                      min="0.01"
+                      min="0"
+                      max="100"
                       step="0.01"
-                      value={discountAmount || categoryDiscounts?.[activeDiscountCategory] || ''}
-                      onChange={(event) => setDiscountAmount(event.currentTarget.value)}
-                      placeholder="e.g. 500"
+                      value={discountPercent || categoryDiscountPercents?.[activeDiscountCategory] || ''}
+                      onChange={(event) => setDiscountPercent(event.currentTarget.value)}
+                      placeholder="e.g. 15"
                       disabled={categories.length === 0}
                       className="mt-2 w-full rounded-xl border border-[#e5d9cb] bg-[#fdfbf9] px-4 py-3 font-normal outline-none transition focus:border-[#b48645] focus:ring-2 focus:ring-[#b48645]/15 disabled:opacity-50"
-                    />
+                    />%
                   </label>
                   <button
                     type="submit"
@@ -812,7 +815,7 @@ export default function Admin() {
                   <button
                     type="button"
                     onClick={handleRemoveCategoryDiscount}
-                    disabled={!activeDiscountCategory || !Number(categoryDiscounts?.[activeDiscountCategory])}
+                    disabled={!activeDiscountCategory || !Number(categoryDiscountPercents?.[activeDiscountCategory])}
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d9c8b3] px-4 py-3 text-sm font-semibold text-[#805d2e] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <X size={16} /> Remove discount
@@ -935,8 +938,8 @@ export default function Admin() {
                           <p className="truncate text-sm font-semibold">{product.name}</p>
                           <p className="mt-1 text-xs text-[#806d5d]">
                             {product.category} · Rs. {Number(product.price).toLocaleString('en-LK')}
-                            {Number(categoryDiscounts?.[product.category]) > 0
-                              && ` · Rs. ${Number(categoryDiscounts[product.category]).toLocaleString('en-LK')} off`}
+                            {Number(categoryDiscountPercents?.[product.category]) > 0
+                              && ` · ${Number(categoryDiscountPercents[product.category]).toLocaleString('en-LK')}% off`}
                           </p>
                         </div>
                         <button

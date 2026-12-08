@@ -41,7 +41,7 @@ const toProduct = (row, categoryById) => {
 export async function fetchCatalog() {
   const client = getClient()
   const [categoriesResult, productsResult, heroImagesResult, settingsResult] = await Promise.all([
-    client.from('categories').select('id,name,image_url,discount_amount').order('sort_order').order('name'),
+    client.from('categories').select('id,name,image_url,discount_percent').order('sort_order').order('name'),
     client.from('products')
       .select('id,name,price,old_price,rating,reviews,tag,category_id,image_url,image_urls,description,colors')
       .order('created_at', { ascending: false }),
@@ -57,8 +57,8 @@ export async function fetchCatalog() {
   const categoryById = new Map(categoriesResult.data.map((category) => [category.id, category.name]))
   return {
     categories: categoriesResult.data.map((category) => category.name),
-    categoryDiscounts: Object.fromEntries(
-      categoriesResult.data.map((category) => [category.name, Number(category.discount_amount) || 0]),
+    categoryDiscountPercents: Object.fromEntries(
+      categoriesResult.data.map((category) => [category.name, Number(category.discount_percent) || 0]),
     ),
     categoryImages: Object.fromEntries(
       categoriesResult.data
@@ -93,17 +93,17 @@ export async function addCategory(name, imageUrl, sortOrder) {
   const { data, error } = await getClient()
     .from('categories')
     .insert({ name, image_url: imageUrl || null, sort_order: sortOrder })
-    .select('id,name,image_url,discount_amount')
+    .select('id,name,image_url,discount_percent')
     .single()
 
   throwOnError(error)
   return data
 }
 
-export async function updateCategoryDiscount(name, discountAmount) {
+export async function updateCategoryDiscount(name, discountPercent) {
   const { data, error } = await getClient()
     .from('categories')
-    .update({ discount_amount: discountAmount })
+    .update({ discount_percent: discountPercent })
     .eq('name', name)
     .select('id')
     .single()

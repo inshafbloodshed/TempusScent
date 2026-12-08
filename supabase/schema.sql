@@ -7,12 +7,27 @@ create table if not exists public.categories (
   id text primary key default gen_random_uuid()::text,
   name text not null unique,
   image_url text,
-  discount_amount numeric(12, 2) not null default 0 check (discount_amount >= 0),
+  discount_percent numeric(5, 2) not null default 0 check (discount_percent >= 0 and discount_percent <= 100),
   sort_order integer not null default 0,
   created_at timestamptz not null default now()
 );
 
-alter table public.categories add column if not exists discount_amount numeric(12, 2) not null default 0 check (discount_amount >= 0);
+alter table public.categories add column if not exists discount_percent numeric(5, 2) not null default 0;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'categories_discount_percent_range'
+      and conrelid = 'public.categories'::regclass
+  ) then
+    alter table public.categories
+    add constraint categories_discount_percent_range
+    check (discount_percent >= 0 and discount_percent <= 100);
+  end if;
+end
+$$;
 
 create table if not exists public.products (
   id text primary key default gen_random_uuid()::text,

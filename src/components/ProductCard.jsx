@@ -5,8 +5,8 @@ import { getDiscountedPrice } from '../lib/pricing';
 import Toast from './Toast';
 
 export default function ProductCard({ product }) {
-  const { favorites, categoryDiscounts, toggleFavorite, addToCart } = useStore();
-  const discountedPrice = getDiscountedPrice(product, categoryDiscounts);
+  const { favorites, categoryDiscountPercents, toggleFavorite, addToCart } = useStore();
+  const discountedPrice = getDiscountedPrice(product, categoryDiscountPercents);
   const hasCategoryDiscount = discountedPrice < Number(product.price);
   const isFavorite = favorites.includes(product.id);
   const images = Array.isArray(product.images) && product.images.length

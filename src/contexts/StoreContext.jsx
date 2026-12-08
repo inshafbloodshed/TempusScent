@@ -28,7 +28,7 @@ const initialData = {
   ],
   slideshowEnabled: false,
   categories: ['Mens', 'Ladies', 'Kids', 'Sports and outdoor', 'Office and school', 'Electronics'],
-  categoryDiscounts: {},
+  categoryDiscountPercents: {},
   categoryImages: {},
   favorites: [],
   cart: [],
@@ -108,9 +108,9 @@ function loadStore() {
           ? parsed.slideshowEnabled
           : initialData.slideshowEnabled,
         categories: Array.isArray(parsed.categories) ? parsed.categories : initialData.categories,
-        categoryDiscounts: parsed.categoryDiscounts && typeof parsed.categoryDiscounts === 'object'
-          ? parsed.categoryDiscounts
-          : initialData.categoryDiscounts,
+        categoryDiscountPercents: parsed.categoryDiscountPercents && typeof parsed.categoryDiscountPercents === 'object'
+          ? parsed.categoryDiscountPercents
+          : initialData.categoryDiscountPercents,
         categoryImages: parsed.categoryImages && typeof parsed.categoryImages === 'object'
           ? parsed.categoryImages
           : initialData.categoryImages,
@@ -241,7 +241,7 @@ export function StoreProvider({ children }) {
       return updateData((current) => ({
         ...current,
         categories: [...current.categories, category],
-        categoryDiscounts: { ...current.categoryDiscounts, [category]: 0 },
+        categoryDiscountPercents: { ...current.categoryDiscountPercents, [category]: 0 },
         categoryImages: image
           ? { ...current.categoryImages, [category]: image }
           : current.categoryImages,
@@ -252,7 +252,7 @@ export function StoreProvider({ children }) {
     updateCatalogData((current) => ({
       ...current,
       categories: [...current.categories, category],
-      categoryDiscounts: { ...current.categoryDiscounts, [category]: 0 },
+      categoryDiscountPercents: { ...current.categoryDiscountPercents, [category]: 0 },
       categoryImages: savedCategory.image_url
         ? { ...current.categoryImages, [category]: savedCategory.image_url }
         : current.categoryImages,
@@ -268,27 +268,27 @@ export function StoreProvider({ children }) {
       return {
         ...current,
         categories: current.categories.filter((item) => item !== category),
-        categoryDiscounts: Object.fromEntries(
-          Object.entries(current.categoryDiscounts).filter(([item]) => item !== category),
+        categoryDiscountPercents: Object.fromEntries(
+          Object.entries(current.categoryDiscountPercents).filter(([item]) => item !== category),
         ),
         categoryImages,
       }
     })
   }
 
-  const updateCategoryDiscount = async (category, discountAmount) => {
+  const updateCategoryDiscount = async (category, discountPercent) => {
     if (isSupabaseConfigured) {
-      await saveCategoryDiscount(category, discountAmount)
+      await saveCategoryDiscount(category, discountPercent)
     } else {
       return updateData((current) => ({
         ...current,
-        categoryDiscounts: { ...current.categoryDiscounts, [category]: discountAmount },
+        categoryDiscountPercents: { ...current.categoryDiscountPercents, [category]: discountPercent },
       }))
     }
 
     updateCatalogData((current) => ({
       ...current,
-      categoryDiscounts: { ...current.categoryDiscounts, [category]: discountAmount },
+      categoryDiscountPercents: { ...current.categoryDiscountPercents, [category]: discountPercent },
     }))
     return true
   }
@@ -402,7 +402,7 @@ export function StoreProvider({ children }) {
       return {
         productId: product.id,
         name: product.name,
-        price: getDiscountedPrice(product, current.categoryDiscounts),
+        price: getDiscountedPrice(product, current.categoryDiscountPercents),
         originalPrice: Number(product.price),
         quantity: item.quantity,
         selectedColor: item.selectedColor ?? '',

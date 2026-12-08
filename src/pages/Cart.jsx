@@ -10,7 +10,7 @@ import { getDiscountedPrice } from '../lib/pricing';
 const formatPrice = (amount) => `Rs. ${Number(amount).toLocaleString('en-LK')}`;
 
 export default function Cart() {
-  const { cart, products, categoryDiscounts, updateCartQuantity, removeFromCart, placeOrder } = useStore();
+  const { cart, products, categoryDiscountPercents, updateCartQuantity, removeFromCart, placeOrder } = useStore();
   const [orderConfirmation, setOrderConfirmation] = useState(null);
   const [whatsAppUrl, setWhatsAppUrl] = useState('');
   const [orderError, setOrderError] = useState('');
@@ -19,7 +19,7 @@ export default function Cart() {
     .map((item) => ({ ...item, product: products.find((product) => product.id === item.productId) }))
     .filter((item) => item.product);
     
-  const total = cartItems.reduce((sum, item) => sum + getDiscountedPrice(item.product, categoryDiscounts) * item.quantity, 0);
+  const total = cartItems.reduce((sum, item) => sum + getDiscountedPrice(item.product, categoryDiscountPercents) * item.quantity, 0);
 
   const handlePlaceOrder = (event) => {
     event.preventDefault();
@@ -104,8 +104,8 @@ export default function Cart() {
                       <p className="font-semibold text-brand-brown">{product.name}</p>
                       <p className="mt-1 text-xs uppercase tracking-wider text-brand-brown/50">{product.category}</p>
                       {selectedColor && <p className="mt-1 text-sm text-brand-brown/70">Color: {selectedColor}</p>}
-                      <p className="mt-2 font-bold">{formatPrice(getDiscountedPrice(product, categoryDiscounts))}</p>
-                      {getDiscountedPrice(product, categoryDiscounts) < Number(product.price) && (
+                      <p className="mt-2 font-bold">{formatPrice(getDiscountedPrice(product, categoryDiscountPercents))}</p>
+                      {getDiscountedPrice(product, categoryDiscountPercents) < Number(product.price) && (
                         <p className="text-sm text-brand-brown/50 line-through">{formatPrice(product.price)}</p>
                       )}
                       <div className="mt-3 flex items-center gap-3">
@@ -138,7 +138,7 @@ export default function Cart() {
                         </button>
                       </div>
                     </div>
-                    <p className="hidden shrink-0 font-semibold sm:block">{formatPrice(getDiscountedPrice(product, categoryDiscounts) * quantity)}</p>
+                    <p className="hidden shrink-0 font-semibold sm:block">{formatPrice(getDiscountedPrice(product, categoryDiscountPercents) * quantity)}</p>
                   </li>
                 ))}
               </ul>

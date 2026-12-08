@@ -1,5 +1,5 @@
-export function getDiscountedPrice(product, categoryDiscounts = {}) {
+export function getDiscountedPrice(product, categoryDiscountPercents = {}) {
   const price = Number(product.price)
-  const discount = Math.min(Math.max(0, Number(categoryDiscounts[product.category]) || 0), price)
-  return price - discount
+  const percent = Math.min(100, Math.max(0, Number(categoryDiscountPercents[product.category]) || 0))
+  return price * (1 - percent / 100)
 }
