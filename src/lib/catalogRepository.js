@@ -250,67 +250,47 @@ export async function setSlideshowEnabled(enabled) {
 
 // --- ORDERS ---
 export async function createOrderInDb(orderData) {
-  const client = getClient();
-  
-  const { data, error } = await client
+  const { error } = await getClient()
     .from('orders')
-    .insert([{
+    .insert({
+      id: orderData.id,
+      access_token: orderData.accessToken,
       customer_name: orderData.customer.name,
       customer_mobile: orderData.customer.mobile,
       customer_address: orderData.customer.address,
       items: orderData.items,
       total: orderData.total,
-      promo: orderData.promo
-    }])
-    .select()
-    .single();
+      promo: orderData.promo,
+    })
 
-  throwOnError(error);
-  return data;
+  throwOnError(error)
 }
 
-export async function fetchOrderById(orderId) {
-  const client = getClient();
-
-  if (!orderId) {
-    throw new Error('Order ID is missing.');
+export async function fetchOrderByAccessToken(accessToken) {
+  if (!accessToken) {
+    throw new Error('Order access token is missing.')
   }
 
-  const { data, error } = await client
-    .from('orders')
-    .select('*')
-    .eq('id', orderId)
-    .maybeSingle();
-
-  if (error) {
-    console.error('Supabase fetch order error:', error);
-    throw error;
+  if (!supabase) {
+    const savedStore = window.localStorage.getItem('tempus-scent-store')
+    const orders = savedStore ? JSON.parse(savedStore).orders : []
+    const order = Array.isArray(orders)
+      ? orders.find((savedOrder) => savedOrder.accessToken === accessToken || savedOrder.id === accessToken)
+      : null
+    if (!order) throw new Error(`Order not found: ${accessToken}`)
+    return order
   }
 
-  if (!data) {
-    throw new Error(`Order not found: ${orderId}`);
-  }
-
-  const items = Array.isArray(data.items)
-    ? data.items.filter(item => item && typeof item === 'object')
-    : [];
-
+  const { data, error } = await supabase.rpc('get_customer_order', {
+    order_access_token: accessToken,
+  })
+  throwOnError(error)
+  if (!data) throw new Error(`Order not found: ${accessToken}`)
   return {
+    ...data,
     id: String(data.id ?? ''),
-    createdAt: data.created_at,
-    customer: {
-      name: data.customer_name ?? '',
-      mobile: data.customer_mobile ?? '',
-      address: data.customer_address ?? ''
-    },
-    items: items.map(item => ({
-      productId: item.productId ?? item.product_id ?? '',
-      name: item.name ?? 'Unknown Product',
-      price: Number(item.price ?? 0),
-      quantity: Number(item.quantity ?? 0),
-      selectedColor: item.selectedColor ?? item.selected_color ?? '',
-    })),
+    customer: data.customer ?? {},
+    items: Array.isArray(data.items) ? data.items : [],
     total: Number(data.total ?? 0),
-    promo: data.promo ?? null
   };
 }

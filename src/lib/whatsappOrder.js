@@ -1,6 +1,6 @@
 export const getWhatsAppOrderUrl = (order) => {
   const phone = '778322527'; // Your WhatsApp number
-  const orderLink = `${window.location.origin}/order/${order.id}`;
+  const orderLink = `${window.location.origin}/order/${order.accessToken ?? order.id}`;
   
   const message = `🛍️ *New Order Received!*\nOrder Ref: ${order.id.slice(0, 8).toUpperCase()}\n\nClick the secure link below to view full order details:\n${orderLink}`;
   

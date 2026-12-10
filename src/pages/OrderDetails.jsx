@@ -3,10 +3,10 @@ import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Package, User, MapPin, Phone, CheckCircle } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { fetchOrderById } from '../lib/catalogRepository';
+import { fetchOrderByAccessToken } from '../lib/catalogRepository';
 
 export default function OrderDetails() {
-  const { id } = useParams();
+  const { accessToken } = useParams();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -14,8 +14,8 @@ export default function OrderDetails() {
     let active = true;
     async function loadOrder() {
       try {
-        if (!id) throw new Error('Missing order ID');
-        const data = await fetchOrderById(id);
+        if (!accessToken) throw new Error('Missing order access token')
+        const data = await fetchOrderByAccessToken(accessToken)
         if (active) setOrder(data);
       } catch (error) {
         console.error('Order loading failed:', error);
@@ -26,7 +26,7 @@ export default function OrderDetails() {
     }
     loadOrder();
     return () => { active = false; };
-  }, [id]);
+  }, [accessToken]);
 
   if (loading) {
     return (

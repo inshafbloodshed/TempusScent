@@ -14,6 +14,7 @@ export default function Cart() {
   const [orderConfirmation, setOrderConfirmation] = useState(null);
   const [whatsAppUrl, setWhatsAppUrl] = useState('');
   const [orderError, setOrderError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const cartItems = cart
     .map((item) => ({ ...item, product: products.find((product) => product.id === item.productId) }))
@@ -48,18 +49,25 @@ export default function Cart() {
     finalizeOrder({ name, mobile, address });
   };
 
-  const finalizeOrder = (customerData) => {
-    const order = placeOrder(customerData);
-    
-    if (!order) {
-      setOrderError('Your order could not be saved. Check your cart and browser storage, then try again.');
-      return;
-    }
+  const finalizeOrder = async (customerData) => {
+    setIsSubmitting(true)
+    try {
+      const order = await placeOrder(customerData)
+      if (!order) {
+        setOrderError('Your order could not be saved. Check your cart and browser storage, then try again.')
+        return
+      }
 
-    setOrderConfirmation(order);
-    const url = getWhatsAppOrderUrl(order);
-    setWhatsAppUrl(url);
-    openWhatsAppOrder(url);
+      setOrderConfirmation(order)
+      const url = getWhatsAppOrderUrl(order)
+      setWhatsAppUrl(url)
+      openWhatsAppOrder(url)
+    } catch (error) {
+      console.error('Order could not be saved:', error)
+      setOrderError(error instanceof Error ? error.message : 'Your order could not be saved. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   };
 
   return (
@@ -82,6 +90,12 @@ export default function Cart() {
             >
               Send order to admin on WhatsApp
             </a>
+            <Link
+              to={`/order/${orderConfirmation.accessToken}`}
+              className="mt-4 inline-flex w-fit items-center rounded-full border border-brand-gold/40 px-5 py-3 font-semibold text-brand-brown transition hover:bg-brand-gold/10"
+            >
+              View order details
+            </Link>
           </section>
         )}
 
@@ -198,7 +212,9 @@ export default function Cart() {
                   </div>
                   <p className="mt-1 text-xs text-brand-brown/60">Delivery fees, if any, will be confirmed by the store.</p>
                 </div>
-                <button type="submit" className="btn-gold w-full">Confirm order</button>
+                <button type="submit" disabled={isSubmitting} className="btn-gold w-full disabled:cursor-not-allowed disabled:opacity-60">
+                  {isSubmitting ? 'Saving order…' : 'Confirm order'}
+                </button>
               </form>
             </section>
           </div>

@@ -62,6 +62,60 @@ create table if not exists public.store_settings (
   slideshow_enabled boolean not null default false
 );
 
+create table if not exists public.orders (
+  id text primary key,
+  access_token text not null,
+  customer_name text not null,
+  customer_mobile text not null,
+  customer_address text not null,
+  items jsonb not null,
+  total numeric(12, 2) not null check (total >= 0),
+  promo jsonb,
+  created_at timestamptz not null default now()
+);
+
+alter table public.orders add column if not exists access_token text;
+update public.orders
+set access_token = gen_random_uuid()::text
+where access_token is null;
+alter table public.orders alter column access_token set not null;
+create unique index if not exists orders_access_token_idx on public.orders (access_token);
+
+alter table public.orders enable row level security;
+revoke all on public.orders from public, anon, authenticated;
+grant insert on public.orders to anon, authenticated;
+
+drop policy if exists "Customers can create orders" on public.orders;
+create policy "Customers can create orders"
+  on public.orders for insert to anon, authenticated
+  with check (true);
+
+create or replace function public.get_customer_order(order_access_token text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select pg_catalog.jsonb_build_object(
+    'id', o.id,
+    'createdAt', o.created_at,
+    'customer', pg_catalog.jsonb_build_object(
+      'name', o.customer_name,
+      'mobile', o.customer_mobile,
+      'address', o.customer_address
+    ),
+    'items', o.items,
+    'total', o.total,
+    'promo', o.promo
+  )
+  from public.orders as o
+  where o.access_token = $1;
+$$;
+
+revoke all on function public.get_customer_order(text) from public;
+grant execute on function public.get_customer_order(text) to anon, authenticated;
+
 create or replace function public.is_store_admin()
 returns boolean
 language sql

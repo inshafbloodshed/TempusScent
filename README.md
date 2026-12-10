@@ -17,7 +17,7 @@ Products support descriptions, multiple images, and optional color choices. Re-r
 
 4. Restart the Vite dev server, then sign in at `/admin` using that user's email and password.
 
-Orders, carts, and favourites remain in this browser's local storage; cross-device customer accounts and order persistence are not enabled.
+Orders are saved in Supabase when configured, and the WhatsApp order link uses a private access token to show only that order. Without Supabase configuration, orders remain in this browser's local storage. Carts and favourites remain local to the browser.
 
 ## Run locally
 

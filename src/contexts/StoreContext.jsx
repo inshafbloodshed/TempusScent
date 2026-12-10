@@ -5,6 +5,7 @@ import {
   addCategory as insertCategory,
   addHeroImages as insertHeroImages,
   addProduct as insertProduct,
+  createOrderInDb,
   fetchCatalog,
   removeCategory as deleteCategory,
   removeHeroImage as deleteHeroImage,
@@ -132,6 +133,15 @@ function loadStore() {
 
 function createId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+function createOrderAccessToken() {
+  const crypto = globalThis.crypto
+  if (!crypto?.getRandomValues) {
+    throw new Error('Secure order links are unavailable in this browser.')
+  }
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 export function StoreProvider({ children }) {
@@ -390,7 +400,7 @@ export function StoreProvider({ children }) {
 
   const normalizeMobile = (mobile) => String(mobile ?? '').replace(/\D/g, '')
 
-  const placeOrder = (customer) => {
+  const placeOrder = async (customer) => {
     const current = dataRef.current
     if (!current.cart.length) return null
     const mobile = normalizeMobile(customer.mobile)
@@ -416,6 +426,7 @@ export function StoreProvider({ children }) {
 
     const order = {
       id: createId(),
+      accessToken: createOrderAccessToken(),
       createdAt: new Date().toISOString(),
       customer,
       items: orderItems,
@@ -423,6 +434,10 @@ export function StoreProvider({ children }) {
       discountAmount: subtotal - total,
       total,
       promo: null,
+    }
+
+    if (isSupabaseConfigured) {
+      await createOrderInDb(order)
     }
 
     const saved = updateData((latest) => ({
