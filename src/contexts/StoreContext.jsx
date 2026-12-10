@@ -412,6 +412,7 @@ export function StoreProvider({ children }) {
       return {
         productId: product.id,
         name: product.name,
+        image: product.images?.[0] ?? product.image,
         price: getDiscountedPrice(product, current.categoryDiscountPercents),
         originalPrice: Number(product.price),
         quantity: item.quantity,

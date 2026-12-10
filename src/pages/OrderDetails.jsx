@@ -4,9 +4,11 @@ import { ArrowLeft, Package, User, MapPin, Phone, CheckCircle } from 'lucide-rea
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { fetchOrderByAccessToken } from '../lib/catalogRepository';
+import { useStore } from '../lib/useStore';
 
 export default function OrderDetails() {
   const { accessToken } = useParams();
+  const { products } = useStore();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -114,21 +116,33 @@ export default function OrderDetails() {
                 <p className="text-sm text-brand-brown/60">No order items available.</p>
               ) : (
                 <ul className="space-y-4">
-                  {items.map((item, index) => (
-                    <li key={item.productId ?? item.product_id ?? index} className="flex items-center gap-4">
-                      <div className="h-12 w-12 shrink-0 rounded-xl bg-brand-bg flex items-center justify-center border border-brand-gold/10">
-                        <Package className="text-brand-gold/50" size={20} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-brand-brown truncate">{item.name || 'Product'}</p>
-                        {item.selectedColor && <p className="text-sm text-brand-brown/60">Color: {item.selectedColor}</p>}
-                        <p className="text-sm text-brand-brown/60">Qty: {item.quantity ?? 0}</p>
-                      </div>
-                      <p className="font-bold text-brand-brown">
-                        Rs. {(Number(item.price || 0) * Number(item.quantity || 0)).toLocaleString('en-LK')}
-                      </p>
-                    </li>
-                  ))}
+                  {items.map((item, index) => {
+                    const product = products.find((entry) => entry.id === (item.productId ?? item.product_id));
+                    const image = item.image ?? item.imageUrl ?? item.image_url ?? product?.images?.[0] ?? product?.image;
+                    return (
+                      <li key={item.productId ?? item.product_id ?? index} className="flex items-center gap-4">
+                        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brand-gold/10 bg-brand-bg">
+                          <Package className="absolute text-brand-gold/50" size={20} />
+                          {image && (
+                            <img
+                              src={image}
+                              alt={item.name || 'Product'}
+                              className="relative h-full w-full object-cover"
+                              onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }}
+                            />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-brand-brown truncate">{item.name || 'Product'}</p>
+                          {item.selectedColor && <p className="text-sm text-brand-brown/60">Color: {item.selectedColor}</p>}
+                          <p className="text-sm text-brand-brown/60">Qty: {item.quantity ?? 0}</p>
+                        </div>
+                        <p className="font-bold text-brand-brown">
+                          Rs. {(Number(item.price || 0) * Number(item.quantity || 0)).toLocaleString('en-LK')}
+                        </p>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
