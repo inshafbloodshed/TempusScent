@@ -4,7 +4,7 @@ import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useStore } from '../lib/useStore';
-import { getWhatsAppOrderUrl, openWhatsAppOrder } from '../lib/whatsappOrder';
+import { getWhatsAppOrderUrl } from '../lib/whatsappOrder';
 import { getDiscountedPrice } from '../lib/pricing';
 
 const formatPrice = (amount) => `Rs. ${Number(amount).toLocaleString('en-LK')}`;
@@ -13,6 +13,7 @@ export default function Cart() {
   const { cart, products, categoryDiscountPercents, updateCartQuantity, removeFromCart, placeOrder } = useStore();
   const [orderConfirmation, setOrderConfirmation] = useState(null);
   const [whatsAppUrl, setWhatsAppUrl] = useState('');
+  const [whatsAppPopupBlocked, setWhatsAppPopupBlocked] = useState(false);
   const [orderError, setOrderError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -46,14 +47,17 @@ export default function Cart() {
 
     if (!form.reportValidity()) return;
 
-    finalizeOrder({ name, mobile, address });
+    const whatsAppWindow = window.open('about:blank', '_blank');
+    if (whatsAppWindow) whatsAppWindow.opener = null;
+    finalizeOrder({ name, mobile, address }, whatsAppWindow);
   };
 
-  const finalizeOrder = async (customerData) => {
+  const finalizeOrder = async (customerData, whatsAppWindow) => {
     setIsSubmitting(true)
     try {
       const order = await placeOrder(customerData)
       if (!order) {
+        whatsAppWindow?.close()
         setOrderError('Your order could not be saved. Check your cart and browser storage, then try again.')
         return
       }
@@ -61,8 +65,13 @@ export default function Cart() {
       setOrderConfirmation(order)
       const url = getWhatsAppOrderUrl(order)
       setWhatsAppUrl(url)
-      openWhatsAppOrder(url)
+      if (whatsAppWindow) {
+        whatsAppWindow.location.replace(url)
+      } else {
+        setWhatsAppPopupBlocked(true)
+      }
     } catch (error) {
+      whatsAppWindow?.close()
       console.error('Order could not be saved:', error)
       setOrderError(error instanceof Error ? error.message : 'Your order could not be saved. Please try again.')
     } finally {
@@ -84,12 +93,16 @@ export default function Cart() {
             <h2 className="mt-2 font-serif text-2xl font-bold">Thank you, {orderConfirmation.customer.name}.</h2>
             <p className="mt-2 text-sm">Order reference: <span className="font-semibold">{orderConfirmation.id.slice(0, 8).toUpperCase()}</span></p>
             <p className="mt-1 text-sm">Total: <span className="font-semibold">{formatPrice(orderConfirmation.total)}</span></p>
-            <a
-              href={whatsAppUrl || getWhatsAppOrderUrl(orderConfirmation)}
-              className="btn-gold mt-4 w-fit"
-            >
-              Send order to admin on WhatsApp
-            </a>
+            {whatsAppPopupBlocked && (
+              <a
+                href={whatsAppUrl || getWhatsAppOrderUrl(orderConfirmation)}
+                className="btn-gold mt-4 w-fit"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Continue to WhatsApp
+              </a>
+            )}
             <Link
               to={`/order/${orderConfirmation.accessToken}`}
               className="mt-4 inline-flex w-fit items-center rounded-full border border-brand-gold/40 px-5 py-3 font-semibold text-brand-brown transition hover:bg-brand-gold/10"

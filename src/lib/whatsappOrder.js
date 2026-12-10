@@ -7,10 +7,3 @@ export const getWhatsAppOrderUrl = (order) => {
   // encodeURIComponent ensures the text and link are formatted perfectly
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 };
-
-export const openWhatsAppOrder = (url) => {
-  if (url) {
-    // Opening in a new tab
-    window.open(url, '_blank');
-  }
-};
